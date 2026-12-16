@@ -32,7 +32,8 @@
  *    quello dentro un contenitore vendor/overlay inequivocabile è il
  *    player pubblicitario (es. playlist flottante Raptive), non gioco;
  *  - piattaforme ads gestite (Raptive/AdThrive, Mediavine, Ezoic,
- *    Freestar, Playwire, Venatus, NitroPay, Snigel e simili): i loro
+ *    Freestar/Blockthrough, Playwire, Longitude Ads, Venatus,
+ *    NitroPay, Snigel/AdEngine (slot adngin-*) e simili): i loro
  *    script sono bloccati a rete in Protection.cs, e qui vengono
  *    rimossi slot/placeholder riservati anti-CLS già nel markup o
  *    creati prima del blocco (banner sopra il gioco, colonne sticky
@@ -204,7 +205,8 @@
    'module widget panel card google gpt taboola outbrain criteo ' +
    'doubleclick pubblicita annuncio pubblicitario label close overlay ' +
    'popup modal floating fixed rail column row grid item list player ' +
-   'video collapse unitwrapper adhesion outstream hint size stickyfooter')
+   'video collapse unitwrapper adhesion outstream hint size stickyfooter ' +
+   'menu card tile bottomrail')
     .split(' ').forEach(function (p) { TOKEN_PARTS[p] = true; });
 
   function expandToken(token, out) {
@@ -288,7 +290,12 @@
               nameSet.adpushup || nameSet.setupad ||
               nameSet.monetizemore || nameSet.aditude ||
               nameSet.primis || nameSet.taboola ||
-              nameSet.outbrain || nameSet.criteo) {
+              nameSet.outbrain || nameSet.criteo ||
+              nameSet.adngin || nameSet.ezodn ||
+              nameSet.btloader || nameSet.blockthrough ||
+              nameSet.longitudeads || nameSet.intergient ||
+              nameSet.kargo || nameSet.insticator ||
+              nameSet.richaudience || nameSet.conversant) {
             groups.push(nameTokens);
           }
         }
@@ -626,7 +633,11 @@
    'raptive adthrive cafemedia freestar playwire venatus nitropay ' +
    'snigel snigelweb ezstandalone ezojs monumetric publift shemedia ' +
    'adpushup setupad monetizemore aditude primis cpmstar ' +
-   'adunitwrapper amzn')
+   'adunitwrapper amzn adngin ezodn btloader blockthrough ' +
+   'longitudeads intergient kargo insticator richaudience conversant')
+  // Nota: niente token "longitude"/"epsilon"/"rich"/"audience" da
+  // soli (coordinate/mappa, lettera matematica, parole comuni):
+  // solo i nomi vendor composti inequivocabili qui sopra.
     .split(' ').forEach(function (t) { VENDOR_TOKENS[t] = true; });
 
   var VENDOR_HOSTS = [
@@ -647,7 +658,14 @@
     'playwire.com', 'venatus.com', 'nitropay.com', 'snigel.com',
     'snigelweb.com', 'monumetric.com', 'publift.com', 'shemedia.com',
     'adpushup.com', 'setupad.com', 'monetizemore.com', 'aditude.com',
-    'primis.tech', 'cpmstar.com'
+    'primis.tech', 'cpmstar.com',
+    // Rilevati sui 23 giochi (v3.4.0): Ezoic, Freestar/Blockthrough,
+    // Longitude Ads + SSP Nerdle, Playwire, Amazon APS (solo host
+    // aps, mai amazon.com). Rich Audience = richaudience.com.
+    'ezodn.com', 'btloader.com', 'blockthrough.com',
+    'longitudeads.com', 'intergient.com', 'aps.amazon.com',
+    'kargo.com', 'insticator.com',
+    'richaudience.com', 'conversantmedia.com', 'epsilon.com'
   ];
 
   // Token di gioco: se l'elemento li dichiara, non è un ad (salvo vendor
@@ -679,7 +697,8 @@
     'sponsored', 'creative', 'network', 'server', 'manager', 'exchange',
     'placement', 'position', 'space', 'holder', 'module', 'widget',
     'panel', 'rail', 'column', 'label', 'overlay', 'popup', 'floating',
-    'fixed', 'content', 'div', 'element', 'item', 'list', 'grid', 'row'
+    'fixed', 'content', 'div', 'element', 'item', 'list', 'grid', 'row',
+    'menu', 'card', 'tile', 'bottomrail'
   ];
 
   // Dimensioni banner standard (larghezza x altezza).
@@ -797,7 +816,10 @@
     });
     ['taboola', 'outbrain', 'criteo', 'google', 'adsense', 'raptive',
      'adthrive', 'cafemedia', 'mediavine', 'ezoic', 'freestar',
-     'playwire', 'venatus', 'nitropay', 'snigel'].forEach(function (v) {
+     'playwire', 'venatus', 'nitropay', 'snigel', 'adngin', 'ezodn',
+     'btloader', 'blockthrough', 'longitudeads', 'intergient',
+     'kargo', 'insticator', 'richaudience', 'conversant']
+    .forEach(function (v) {
       text = text.split(v).join(' ');
     });
     return text.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -971,7 +993,17 @@
             name.indexOf('data-setupad') === 0 ||
             name.indexOf('data-monetizemore') === 0 ||
             name.indexOf('data-aditude') === 0 ||
-            name.indexOf('data-primis') === 0) {
+            name.indexOf('data-primis') === 0 ||
+            name.indexOf('data-adngin') === 0 ||
+            name.indexOf('data-ezodn') === 0 ||
+            name.indexOf('data-btloader') === 0 ||
+            name.indexOf('data-blockthrough') === 0 ||
+            name.indexOf('data-longitudeads') === 0 ||
+            name.indexOf('data-intergient') === 0 ||
+            name.indexOf('data-kargo') === 0 ||
+            name.indexOf('data-insticator') === 0 ||
+            name.indexOf('data-richaudience') === 0 ||
+            name.indexOf('data-conversant') === 0) {
           return 'vendor';
         }
         if (name === 'data-ad' || name.indexOf('data-ad-') === 0 ||
@@ -1073,6 +1105,12 @@
         return null;
       }
 
+      // Creatività servita dal sito stesso sotto /ads/ (es.
+      // GuessTheHouse menu-ad): percorso inequivocabile, anche in
+      // quick (titolo/token di gioco già esclusi sopra).
+      if (/\/(ads?|advertising|adserver|pagead)\//.test(srcLower)) {
+        return { level: 'strong', reason: 'iframe-ad-path' };
+      }
       var adCombo = hasAnyPair(groups, ['ad', 'ads', 'advert', 'advertising'],
                                 AD_COMBO_SECONDS) ||
         tokens.ad || tokens.ads || tokens.advertisement ||
@@ -1279,6 +1317,123 @@
     } catch (e) { return false; }
   }
 
+
+  // Creatività di rete dentro: ins/iframe vendor o data-ad. Usata per
+  // NON proteggere una promo house/Ko-fi che ospita un vero slot rete.
+  function descendantVendorCreative(el) {
+    try {
+      var nodes = el.querySelectorAll ? el.querySelectorAll('ins, iframe') : [];
+      for (var i = 0; i < nodes.length && i < 20; i++) {
+        var node = nodes[i];
+        if (tagOf(node) === 'INS') {
+          var t = tokenSet(tokenGroups(node));
+          if (t.adsbygoogle || dataAttrSignal(node)) return true;
+        } else if (classifyIframe(node, true)) {
+          return true;
+        }
+      }
+    } catch (e) { /* ignorato */ }
+    return false;
+  }
+
+  function isKofiHref(href) {
+    var host = hostOf(href || '');
+    return host === 'ko-fi.com' ||
+      host.slice(-10) === '.ko-fi.com';
+  }
+
+  // Promo del sito / suggerimenti gioco / bottone Ko-fi: non sono
+  // slot di rete e non si rimuovono, anche se la card dice
+  // "sponsored"/"promo". Se dentro c'è una creatività vendor vera,
+  // la protezione cade (e lo slot figlio resta comunque candidato).
+  function isHouseOrKofiPromo(el, tokens) {
+    try {
+      var declared = tokens.kofi || (tokens.ko && tokens.fi) ||
+        (tokens.house && tokens.promo) ||
+        tokens.suggerimenti || tokens.suggerimento ||
+        (tokens.game && (tokens.suggestion || tokens.suggestions ||
+                         tokens.promo));
+      var kofiLink = false;
+      if (tagOf(el) === 'A' &&
+          isKofiHref(el.getAttribute && el.getAttribute('href'))) {
+        kofiLink = true;
+      } else if (tokens.sponsored || tokens.promo || tokens.card ||
+                 tokens.support || declared) {
+        var links = el.querySelectorAll ? el.querySelectorAll('a') : [];
+        for (var i = 0; i < links.length && i < 20; i++) {
+          if (isKofiHref(links[i].getAttribute &&
+              links[i].getAttribute('href'))) { kofiLink = true; break; }
+        }
+      }
+      if (!declared && !kofiLink) {
+        // Figlio di una promo house/Ko-fi/suggerimenti (es. la sua
+        // etichetta "Sponsored"): protetto come il contenitore,
+        // salvo creatività vendor vera nell'antenato dichiarato.
+        var ancestor = el.parentElement;
+        var depth = 0;
+        while (ancestor && depth < 4) {
+          var aTokens = tokenSet(tokenGroups(ancestor));
+          if (aTokens.kofi || (aTokens.ko && aTokens.fi) ||
+              (aTokens.house && aTokens.promo) ||
+              aTokens.suggerimenti || aTokens.suggerimento ||
+              (aTokens.game && (aTokens.suggestion ||
+                                aTokens.suggestions || aTokens.promo))) {
+            return !descendantVendorCreative(ancestor);
+          }
+          ancestor = ancestor.parentElement;
+          depth++;
+        }
+        return false;
+      }
+      return !descendantVendorCreative(el);
+    } catch (e) { return false; }
+  }
+
+  // Card Sponsored in griglia (Playwire e simili): riconoscibile da
+  // token sponsored+card/item/tile, oppure da etichetta
+  // Sponsored/Advertisement con link/creatività esterna o vendor.
+  // Una carta gioco o promo house con solo link interno resta.
+  function isSponsoredCard(el, tokens) {
+    try {
+      var cardLike = tokens.card || tokens.item || tokens.tile ||
+        tokens.grid || tokens.infeed || tokens.native;
+      if (!cardLike) return false;
+      if (tokens.sponsored) return true;
+      var label = false;
+      var external = false;
+      var nodes = el.querySelectorAll ? el.querySelectorAll('*') : [];
+      for (var i = 0; i < nodes.length && i < 80; i++) {
+        var node = nodes[i];
+        if (!label && isAdLabelElement(node)) {
+          var lt = normalizeText(node.textContent || '');
+          if (lt === 'sponsored' || lt === 'advertisement' ||
+              lt === 'pubblicita' || lt === 'sponsored content' ||
+              lt === 'contenuto sponsorizzato') label = true;
+        }
+        var tag = tagOf(node);
+        if (tag === 'A') {
+          var href = String((node.getAttribute &&
+            node.getAttribute('href')) || '');
+          var host = hostOf(href);
+          if (host && !isKofiHref(href) &&
+              host !== String(location.hostname || '').toLowerCase()) {
+            external = true;
+          }
+          if (isVendorHost(host)) external = true;
+        } else if (tag === 'IMG') {
+          var src = String((node.getAttribute &&
+            node.getAttribute('src')) || '');
+          if (isVendorHost(hostOf(src)) ||
+              /\/(ads?|advertising)\//i.test(src)) external = true;
+        } else if (tag === 'INS' || tag === 'IFRAME') {
+          if (descendantVendorCreative(el)) external = true;
+        }
+        if (label && external) return true;
+      }
+      return label && external;
+    } catch (e) { return false; }
+  }
+
   // Classificazione generale di un elemento (non iframe).
   // Ritorna {level, reason} oppure null. La protezione contenuto è
   // verificata a parte in scanAds, prima di rimuovere.
@@ -1341,6 +1496,17 @@
       if (dataSignal === 'vendor') return { level: 'vendor', reason: 'data-ad' };
       if (tag === 'INS' && (tokens.adsbygoogle || dataSignal)) {
         return { level: 'vendor', reason: 'ins-adsbygoogle' };
+      }
+
+      // Promo house / suggerimenti gioco / Ko-fi: mai rimossi se non
+      // ospitano uno slot di rete (vedi isHouseOrKofiPromo).
+      if (isHouseOrKofiPromo(el, tokens)) return null;
+
+      // Card Sponsored in griglia: forte anche se dichiara token di
+      // gioco (es. game-card sponsored-card tra le carte vere); la
+      // protezione contenuto in scanAds resta l'ultima parola.
+      if (isSponsoredCard(el, tokens)) {
+        return { level: 'strong', reason: 'sponsored-card' };
       }
 
       // Player playlist flottante senza nome vendor: "player" da solo
@@ -1413,6 +1579,13 @@
         var imgSrc = String((el.getAttribute && el.getAttribute('src')) || '');
         if (isVendorHost(hostOf(imgSrc))) {
           return { level: 'strong', reason: 'ad-img' };
+        }
+        // Creatività servita dal sito stesso sotto /ads/ (es.
+        // GuessTheHouse): solo con misura banner o token ads.
+        if (/\/(ads?|advertising)\//i.test(imgSrc) &&
+            (isStandardAdSize(elementSize(el)) || tokens.banner ||
+             tokens.sponsored || tokens.promo)) {
+          return { level: 'strong', reason: 'ad-img-path' };
         }
         return null;
       }
@@ -1621,11 +1794,20 @@
     '[data-raptive-placeholder]:not(:has(canvas,input,select,textarea,form,button))',
     '[data-mediavine-ad]:not(:has(canvas,input,select,textarea,form,button))',
     '[data-ezoic-placeholder]:not(:has(canvas,input,select,textarea,form,button))',
+    // Snigel/AdEngine (Angle): slot adngin-* riservati anti-CLS.
+    '[id^="adngin-"]:not(:has(canvas,input,select,textarea,form,button))',
+    '[class*="adngin-"]:not(:has(canvas,input,select,textarea,form,button))',
+    '[data-adngin]:not(:has(canvas,input,select,textarea,form,button))',
+    // Freestar nel menu (GuessTheHouse): classe menu-ad.
+    '.menu-ad:not(:has(canvas,input,select,textarea,form,button))',
     'iframe[src*="raptive.com"]', 'iframe[src*="adthrive.com"]',
     'iframe[src*="mediavine.com"]', 'iframe[src*="ezoic.com"]',
     'iframe[src*="freestar.com"]', 'iframe[src*="playwire.com"]',
     'iframe[src*="venatus.com"]', 'iframe[src*="nitropay.com"]',
-    'iframe[src*="snigelweb.com"]'
+    'iframe[src*="snigelweb.com"]', 'iframe[src*="pub.network"]',
+    'iframe[src*="btloader.com"]', 'iframe[src*="longitudeads.com"]',
+    'iframe[src*="intergient.com"]', 'iframe[src*="ezodn.com"]',
+    'iframe[src*="aps.amazon.com"]'
   ];
 
   function injectAdStyle() {

@@ -37,6 +37,13 @@
  *     richiuso, board centrata, input guess funzionante; più casi
  *     Mediavine (.mv-ad-box) / Ezoic (placeholder) / wrapper riservato
  *     generico senza token e falsi positivi vendor con contenuto gioco.
+ *  6) Controllo generale 23 giochi (v3.4.0): domini ezodn/btloader/
+ *     longitudeads/intergient/aps.amazon + SSP Nerdle (gumgum, kargo,
+ *     insticator, richaudience, conversantmedia/epsilon) e fixture
+ *     Angle Snigel adngin, Freestar GuessTheHouse menu-ad+sticky+muro
+ *     btloader, Nerdle Longitude banner tastiera+modale, Playwire
+ *     Rankdle card Sponsored in-grid+bottom rail, Mediavine SizeItUp
+ *     sticky sopra Lock In; falsi positivi Ko-fi/promo house.
  *
  * Stampa i conteggi ed esce con codice 1 se qualcosa non va.
  */
@@ -102,7 +109,7 @@ console.log('  host giochi:      ' + gameHosts.length);
 console.log('  host essenziali:  ' + essentialHosts.length);
 console.log('  domini bloccati:  ' + blocked.length);
 check('lista bloccati ampia (>= 80 domini)', blocked.length >= 80, String(blocked.length));
-check('domini bloccati con piattaforme gestite (>= 130)', blocked.length >= 130,
+check('domini bloccati con piattaforme gestite (>= 140)', blocked.length >= 140,
   String(blocked.length));
 check('nessun duplicato in lista bloccati',
   new Set(blocked.map(b => b.domain)).size === blocked.length);
@@ -227,6 +234,19 @@ const BLOCKED_URLS = [
   'https://www.aditude.com/ads.js',
   'https://live.primis.tech/live/liveView.php',
   'https://server.cpmstar.com/view.aspx',
+  // v3.4.0 — controllo generale 23 giochi.
+  'https://g.ezodn.com/ezoic/sa.min.js',
+  'https://btloader.com/tag?o=123&upapi=true',
+  'https://www.blockthrough.com/ads.js',
+  'https://client.longitudeads.com/nerdle/ads.js',
+  'https://cdn.intergient.com/stack/123/zeus.js',
+  'https://aps.amazon.com/aax2/apstag.js',
+  'https://c.gumgum.com/ads/com/gumgum-ads.js',
+  'https://crb.kargo.com/api/v1/dsync',
+  'https://www.insticator.com/ads.js',
+  'https://www.richaudience.com/ads.js',
+  'https://www.conversantmedia.com/ads.js',
+  'https://www.epsilon.com/ads.js',
 ];
 
 const GAME_URLS = [
@@ -281,6 +301,10 @@ const SIMILAR_NOT_BLOCKED = [
   'https://raptive.com.evil.example/script.js',
   'https://flagle-game.com/raptive-ad', // allowlist gioco prioritaria
   'https://flagle-game.com/ads/banner.png',
+  'https://www.amazon.com/dp/B012345678', // aps.amazon.com != amazon.com
+  'https://rich-audience.com/script.js', // nome reale: richaudience.com
+  'https://notbtloader.example/script.js',
+  'https://btloader.com.evil.example/script.js',
 ];
 
 console.log('\nURL pubblicitari/traccianti da bloccare (' + BLOCKED_URLS.length + '):');
@@ -1515,6 +1539,405 @@ async function runAdFixtures() {
       check('falsi positivi vendor: pulsante gioco cliccabile',
         await page.evaluate(() => window.__play) === 1);
       check('falsi positivi vendor: conteggio ads esatto = 0',
+        await adsTotal(page) === 0, String(await adsTotal(page)));
+      await page.close();
+    }
+
+    /* 24) Angle/Snigel: slot adngin-* riservati max w/h anti-CLS
+       (leaderboard sopra + sidebar), wrapper collassati. */
+    {
+      const page = await makePage(adPageHtml(
+        '<script src="https://cdn.snigelweb.com/adengine/angle.wtf/loader.js"></script>' +
+        '<div id="top-wrap" style="min-height:105px;background:#eeeeee;' +
+        'margin-bottom:20px">' +
+        '<div id="adngin-topleaderboard-0" style="width:728px;height:90px;' +
+        'max-width:728px;max-height:90px;background:#dddddd;margin:0 auto">' +
+        '<span>Advertisement</span>' +
+        '<iframe width="728" height="90" src="about:blank"></iframe>' +
+        '</div></div>' +
+        '<div id="angle-layout" style="display:flex">' +
+        '<main id="game" style="flex:1"><h1 style="height:40px">Angle</h1>' +
+        '<div id="board" class="board" style="width:300px;height:300px;' +
+        'background:#ffffff;margin:0 auto">45°</div>' +
+        '<button id="guess-btn">Guess</button>' +
+        '<script>window.__guess=0;document.getElementById("guess-btn")' +
+        '.addEventListener("click",function(){window.__guess++;});</script>' +
+        '</main>' +
+        '<aside id="side-wrap" style="width:320px;padding:10px;' +
+        'background:#f0f0f0;min-height:620px">' +
+        '<div id="adngin-sidebar_2-0" style="width:300px;height:600px;' +
+        'max-width:300px;max-height:600px;background:#dddddd">' +
+        '<iframe width="300" height="600" src="about:blank"></iframe>' +
+        '</div></aside></div>'), 'manual');
+      const before = await page.evaluate(() => {
+        const board = document.getElementById('board').getBoundingClientRect();
+        return {
+          layoutTop: document.getElementById('angle-layout').offsetTop,
+          gameWidth: document.getElementById('game').getBoundingClientRect().width,
+          boardCenter: board.left + board.width / 2,
+          slots: document.querySelectorAll('[id^="adngin-"]').length
+        };
+      });
+      check('Angle Snigel: prima layout a 125, gioco 680px, 2 slot adngin',
+        before.layoutTop === 125 && before.gameWidth === 680 &&
+        before.slots === 2, JSON.stringify(before));
+      await page.addScriptTag({ content: protectionSource });
+      await page.waitForTimeout(1800);
+      const after = await page.evaluate(() => {
+        const board = document.getElementById('board').getBoundingClientRect();
+        return {
+          topWrap: !!document.getElementById('top-wrap'),
+          sideWrap: !!document.getElementById('side-wrap'),
+          slots: document.querySelectorAll('[id^="adngin-"]').length,
+          iframes: document.querySelectorAll('iframe').length,
+          layoutTop: document.getElementById('angle-layout').offsetTop,
+          gameWidth: document.getElementById('game').getBoundingClientRect().width,
+          boardTop: board.top, boardCenter: board.left + board.width / 2
+        };
+      });
+      check('Angle Snigel: slot adngin e wrapper rimossi, nessun residuo',
+        !after.topWrap && !after.sideWrap && after.slots === 0 &&
+        after.iframes === 0, JSON.stringify(after));
+      check('Angle Snigel: layout richiuso (0, gioco 1000px, board centrata)',
+        after.layoutTop === 0 && after.gameWidth === 1000 &&
+        after.boardTop === 40 && after.boardCenter === 500,
+        JSON.stringify(after));
+      await page.click('#guess-btn');
+      check('Angle Snigel: gioco intatto e cliccabile',
+        await page.evaluate(() => window.__guess) === 1);
+      check('Angle Snigel: conteggio ads esatto = 2',
+        await adsTotal(page) === 2, String(await adsTotal(page)));
+      await page.close();
+    }
+
+    /* 25) Freestar GuessTheHouse: .menu-ad (src /ads/), sticky footer
+       pub.network, muro anti-adblock btloader. */
+    {
+      const page = await makePage(adPageHtml(
+        '<script src="https://btloader.com/tag?o=123&upapi=true"></script>' +
+        '<div id="menu" style="background:#f5f5f5">' +
+        '<nav style="height:40px"><a href="#home">Home</a> ' +
+        '<a href="#stats">Stats</a></nav>' +
+        '<div class="menu-ad" style="width:300px;height:90px;background:#dddddd">' +
+        '<iframe width="300" height="90" ' +
+        'src="https://guessthe.house/ads/menu.html"></iframe></div></div>' +
+        '<main id="game"><h1 style="height:40px">GuessTheHouse</h1>' +
+        '<div id="board" class="board" style="width:300px;height:200px;' +
+        'background:#ffffff">Casa</div>' +
+        '<label>Prezzo <input id="guess" type="text"></label>' +
+        '<button id="guess-btn">Guess</button>' +
+        '<script>window.__guess=0;document.getElementById("guess-btn")' +
+        '.addEventListener("click",function(){window.__guess++;});</script>' +
+        '</main>' +
+        '<div class="freestar-sticky-footer" style="position:fixed;bottom:0;' +
+        'left:0;right:0;height:90px;background:#cccccc">' +
+        '<iframe width="728" height="90" ' +
+        'src="https://a.pub.network/guessthehouse/sticky.html" ' +
+        'style="display:block;margin:0 auto"></iframe></div>' +
+        '<div id="btloader-wall" class="btloader-overlay" ' +
+        'style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);color:#fff">' +
+        '<p>Please disable your ad blocker to continue playing.</p>' +
+        '<button>Disable adblock</button></div>',
+        { bodyAttrs: ' style="padding-bottom:100px" ' +
+            'class="has-freestar-sticky-footer"' }), 'manual');
+      const before = await page.evaluate(() => ({
+        menuHeight: document.getElementById('menu').offsetHeight,
+        gameTop: document.getElementById('game').offsetTop,
+        menuAd: !!document.querySelector('.menu-ad'),
+        sticky: !!document.querySelector('.freestar-sticky-footer'),
+        wall: !!document.getElementById('btloader-wall'),
+        bodyPadding: getComputedStyle(document.body).paddingBottom
+      }));
+      check('GuessTheHouse Freestar: prima menu 130, gioco a 130, muro+sticky',
+        before.menuHeight === 130 && before.gameTop === 130 &&
+        before.menuAd && before.sticky && before.wall &&
+        before.bodyPadding === '100px', JSON.stringify(before));
+      await page.addScriptTag({ content: protectionSource });
+      await page.waitForTimeout(1800);
+      const after = await page.evaluate(() => ({
+        menuHeight: document.getElementById('menu').offsetHeight,
+        gameTop: document.getElementById('game').offsetTop,
+        menuAd: !!document.querySelector('.menu-ad'),
+        sticky: !!document.querySelector('.freestar-sticky-footer'),
+        wall: !!document.getElementById('btloader-wall'),
+        iframes: document.querySelectorAll('iframe').length,
+        nav: !!document.querySelector('#menu nav'),
+        bodyPadding: getComputedStyle(document.body).paddingBottom,
+        bodyClass: document.body.className
+      }));
+      check('GuessTheHouse Freestar: menu-ad/sticky/muro btloader rimossi',
+        !after.menuAd && !after.sticky && !after.wall &&
+        after.iframes === 0, JSON.stringify(after));
+      check('GuessTheHouse Freestar: layout richiuso (menu 40, gioco a 40)',
+        after.menuHeight === 40 && after.gameTop === 40 && after.nav,
+        JSON.stringify(after));
+      check('GuessTheHouse Freestar: padding/classe sticky ripristinati',
+        after.bodyPadding === '0px' &&
+        after.bodyClass.indexOf('has-freestar-sticky-footer') === -1,
+        JSON.stringify(after));
+      await page.fill('#guess', '250000');
+      await page.click('#guess-btn');
+      check('GuessTheHouse Freestar: input gioco intatto e funzionante',
+        await page.evaluate(() =>
+          window.__guess === 1 &&
+          document.getElementById('guess').value === '250000'));
+      check('GuessTheHouse Freestar: conteggio ads esatto = 3',
+        await adsTotal(page) === 3, String(await adsTotal(page)));
+      await page.close();
+    }
+
+    /* 26) Nerdle/Longitude Ads: banner sotto tastiera + ad in modale
+       vittoria; board, tastiera e modale intatte. */
+    {
+      const page = await makePage(adPageHtml(
+        '<main id="game"><h1 style="height:40px">Nerdle</h1>' +
+        '<div id="board" class="board" style="width:320px;height:240px;' +
+        'background:#ffffff">12+34=46</div>' +
+        '<div id="keyboard" class="keyboard" style="height:80px">' +
+        '<button class="key">1</button><button class="key">2</button>' +
+        '<button class="key">+</button><button class="key">=</button>' +
+        '<button id="enter-key">Enter</button></div>' +
+        '<script>window.__keys=0;document.querySelectorAll(".key,#enter-key")' +
+        '.forEach(function(b){b.addEventListener("click",function(){' +
+        'window.__keys++;});});</script>' +
+        '<div id="banner-wrap" style="min-height:110px;margin:10px 0;' +
+        'background:#eeeeee">' +
+        '<div id="longitudeads-bottom" class="longitudeads-banner" ' +
+        'style="width:728px;height:90px;background:#dddddd;margin:0 auto">' +
+        '<iframe width="728" height="90" src="about:blank"></iframe>' +
+        '</div></div>' +
+        '<div id="victory-modal" class="modal-overlay" ' +
+        'style="background:#fafafa;padding:10px">' +
+        '<h2 style="height:30px">Hai vinto!</h2>' +
+        '<p style="height:20px">Serie daily: 5 — punteggio 100</p>' +
+        '<div class="longitudeads-modal-ad" style="width:300px;height:250px;' +
+        'background:#dddddd">' +
+        '<iframe width="300" height="250" src="about:blank"></iframe></div>' +
+        '<button id="replay-btn" style="height:40px">Gioca ancora</button>' +
+        '<script>window.__replay=0;document.getElementById("replay-btn")' +
+        '.addEventListener("click",function(){window.__replay++;});</script>' +
+        '</div></main>'), 'manual');
+      const before = await page.evaluate(() => ({
+        modalTop: document.getElementById('victory-modal').offsetTop,
+        keyboardBottom: document.getElementById('keyboard').offsetTop +
+          document.getElementById('keyboard').offsetHeight,
+        banner: !!document.getElementById('longitudeads-bottom'),
+        modalAd: !!document.querySelector('.longitudeads-modal-ad')
+      }));
+      check('Nerdle Longitude: prima banner+ad modale, modale a 490',
+        before.banner && before.modalAd && before.modalTop === 490 &&
+        before.keyboardBottom === 360, JSON.stringify(before));
+      await page.addScriptTag({ content: protectionSource });
+      await page.waitForTimeout(1800);
+      const after = await page.evaluate(() => ({
+        modalTop: document.getElementById('victory-modal').offsetTop,
+        bannerWrap: !!document.getElementById('banner-wrap'),
+        banner: !!document.getElementById('longitudeads-bottom'),
+        modalAd: !!document.querySelector('.longitudeads-modal-ad'),
+        modal: !!document.getElementById('victory-modal'),
+        board: !!document.getElementById('board'),
+        keys: document.querySelectorAll('#keyboard button').length,
+        iframes: document.querySelectorAll('iframe').length
+      }));
+      check('Nerdle Longitude: banner e ad modale rimossi col wrapper',
+        !after.bannerWrap && !after.banner && !after.modalAd &&
+        after.iframes === 0, JSON.stringify(after));
+      check('Nerdle Longitude: modale richiusa a 360, board/tastiera intatte',
+        after.modal && after.modalTop === 360 && after.board &&
+        after.keys === 5, JSON.stringify(after));
+      await page.click('#enter-key');
+      await page.click('#replay-btn');
+      check('Nerdle Longitude: tastiera e replay cliccabili',
+        await page.evaluate(() =>
+          window.__keys === 1 && window.__replay === 1));
+      check('Nerdle Longitude: conteggio ads esatto = 2',
+        await adsTotal(page) === 2, String(await adsTotal(page)));
+      await page.close();
+    }
+
+    /* 27) Playwire Rankdle: card Sponsored in-grid tra le carte gioco
+       + bottom rail; carte gioco/house/Ko-fi intatte. */
+    {
+      const page = await makePage(adPageHtml(
+        '<main id="game"><h1 style="height:40px">Rankdle</h1>' +
+        '<div id="grid" style="display:grid;' +
+        'grid-template-columns:repeat(4,1fr)">' +
+        '<div class="card game-card" id="card-1" style="height:120px">' +
+        'Rank 1 — Italia</div>' +
+        '<div class="card" id="sponsored-card" style="height:120px;' +
+        'background:#eeeeee"><span>Sponsored</span>' +
+        '<a href="https://cdn.intergient.com/click/123">Offerta sponsor</a>' +
+        '</div>' +
+        '<div class="card game-card" id="card-2" style="height:120px">' +
+        'Rank 2 — Francia</div>' +
+        '<div class="card game-card" id="card-3" style="height:120px">' +
+        'Rank 3 — Spagna</div>' +
+        '<div class="card house-promo" id="house-card" style="height:120px">' +
+        '<span>Suggerimento</span><a href="/altro-gioco">Prova anche ' +
+        'TimeGuessr</a><button>Gioca</button></div>' +
+        '<div class="card" id="kofi-card" style="height:120px">' +
+        '<a href="https://ko-fi.com/filiquiz">Supportaci su Ko-fi</a></div>' +
+        '</div></main>' +
+        '<div class="playwire-bottom-rail" style="position:fixed;bottom:0;' +
+        'left:0;right:0;height:90px;background:#cccccc">' +
+        '<iframe width="728" height="90" ' +
+        'src="https://cdn.intergient.com/rail.html" ' +
+        'style="display:block;margin:0 auto"></iframe></div>',
+        { bodyAttrs: ' style="padding-bottom:90px" ' +
+            'class="has-playwire-bottom-rail"' }), 'manual');
+      const before = await page.evaluate(() => {
+        const c2 = document.getElementById('card-2').getBoundingClientRect();
+        const house = document.getElementById('house-card').getBoundingClientRect();
+        return {
+          card2Left: c2.left, houseTop: house.top,
+          sponsored: !!document.getElementById('sponsored-card'),
+          rail: !!document.querySelector('.playwire-bottom-rail'),
+          bodyPadding: getComputedStyle(document.body).paddingBottom
+        };
+      });
+      check('Rankdle Playwire: prima card Sponsored in-grid, carta2 a 500',
+        before.sponsored && before.rail && before.card2Left === 500 &&
+        before.houseTop === 160 && before.bodyPadding === '90px',
+        JSON.stringify(before));
+      await page.addScriptTag({ content: protectionSource });
+      await page.waitForTimeout(1800);
+      const after = await page.evaluate(() => {
+        const c2 = document.getElementById('card-2').getBoundingClientRect();
+        const house = document.getElementById('house-card').getBoundingClientRect();
+        return {
+          card2Left: c2.left, houseLeft: house.left, houseTop: house.top,
+          sponsored: !!document.getElementById('sponsored-card'),
+          rail: !!document.querySelector('.playwire-bottom-rail'),
+          gameCards: document.querySelectorAll('.game-card').length,
+          houseCard: !!document.getElementById('house-card'),
+          kofiCard: !!document.getElementById('kofi-card'),
+          iframes: document.querySelectorAll('iframe').length,
+          bodyPadding: getComputedStyle(document.body).paddingBottom,
+          bodyClass: document.body.className
+        };
+      });
+      check('Rankdle Playwire: card Sponsored e bottom rail rimossi',
+        !after.sponsored && !after.rail && after.iframes === 0,
+        JSON.stringify(after));
+      check('Rankdle Playwire: griglia richiusa (carta2 a 250, house in riga 1)',
+        after.card2Left === 250 && after.houseLeft === 750 &&
+        after.houseTop === 40, JSON.stringify(after));
+      check('Rankdle Playwire: carte gioco/house/Ko-fi intatte, padding ok',
+        after.gameCards === 3 && after.houseCard && after.kofiCard &&
+        after.bodyPadding === '0px' &&
+        after.bodyClass.indexOf('has-playwire-bottom-rail') === -1,
+        JSON.stringify(after));
+      check('Rankdle Playwire: conteggio ads esatto = 2',
+        await adsTotal(page) === 2, String(await adsTotal(page)));
+      await page.close();
+    }
+
+    /* 28) Mediavine SizeItUp: sticky bottom sopra il pulsante Lock In;
+       dopo la rimozione il pulsante è raggiungibile e cliccabile. */
+    {
+      const page = await makePage(adPageHtml(
+        '<main id="game"><h1 style="height:40px">Size It Up</h1>' +
+        '<div id="board" class="board" style="width:300px;height:300px;' +
+        'background:#ffffff">Quanto è grande?</div>' +
+        '<div style="height:350px"></div>' +
+        '<button id="lock-in" style="width:200px;height:60px">Lock In</button>' +
+        '<script>window.__lock=0;document.getElementById("lock-in")' +
+        '.addEventListener("click",function(){window.__lock++;});</script>' +
+        '</main>' +
+        '<div id="mv-sticky" class="mv-ad-box adhesion" ' +
+        'style="position:fixed;bottom:0;left:0;right:0;height:90px;' +
+        'background:#cccccc">' +
+        '<iframe width="728" height="90" ' +
+        'src="https://scripts.mediavine.com/sticky.html" ' +
+        'style="display:block;margin:0 auto"></iframe></div>',
+        { bodyAttrs: ' style="padding-bottom:90px" ' +
+            'class="has-mediavine-sticky"' }), 'manual');
+      const before = await page.evaluate(() => {
+        const btn = document.getElementById('lock-in').getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          btn.left + btn.width / 2, btn.top + btn.height / 2);
+        return {
+          btnTop: btn.top, btnCenterY: btn.top + btn.height / 2,
+          hitIsSticky: !!(hit && hit.closest &&
+            hit.closest('#mv-sticky')),
+          sticky: !!document.getElementById('mv-sticky'),
+          bodyPadding: getComputedStyle(document.body).paddingBottom
+        };
+      });
+      check('SizeItUp Mediavine: prima sticky copre il centro di Lock In',
+        before.sticky && before.hitIsSticky && before.btnTop === 690 &&
+        before.bodyPadding === '90px', JSON.stringify(before));
+      await page.addScriptTag({ content: protectionSource });
+      await page.waitForTimeout(1800);
+      const after = await page.evaluate(() => {
+        const btn = document.getElementById('lock-in').getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          btn.left + btn.width / 2, btn.top + btn.height / 2);
+        return {
+          btnTop: btn.top,
+          hitIsButton: hit === document.getElementById('lock-in'),
+          sticky: !!document.getElementById('mv-sticky'),
+          iframes: document.querySelectorAll('iframe').length,
+          bodyPadding: getComputedStyle(document.body).paddingBottom,
+          bodyClass: document.body.className
+        };
+      });
+      check('SizeItUp Mediavine: sticky rimosso, Lock In scoperto',
+        !after.sticky && after.iframes === 0 && after.hitIsButton &&
+        after.btnTop === 690, JSON.stringify(after));
+      check('SizeItUp Mediavine: padding/classe sticky ripristinati',
+        after.bodyPadding === '0px' &&
+        after.bodyClass.indexOf('has-mediavine-sticky') === -1,
+        JSON.stringify(after));
+      await page.click('#lock-in');
+      check('SizeItUp Mediavine: Lock In cliccabile dopo la rimozione',
+        await page.evaluate(() => window.__lock) === 1);
+      check('SizeItUp Mediavine: conteggio ads esatto = 1',
+        await adsTotal(page) === 1, String(await adsTotal(page)));
+      await page.close();
+    }
+
+    /* 29) Falsi positivi v3.4.0: Ko-fi, promo house con etichetta
+       Sponsored ma link interno, suggerimenti gioco. Nessuno slot
+       di rete: niente deve sparire. */
+    {
+      const page = await makePage(adPageHtml(
+        '<main id="game"><h1 style="height:40px">Parola Chiave</h1>' +
+        '<div class="sponsored-card support-card" id="kofi-wrap" ' +
+        'style="height:80px"><a class="kofi-button" ' +
+        'href="https://ko-fi.com/filiquiz">Supportaci su Ko-fi</a></div>' +
+        '<div class="card house-promo" id="house-promo" style="height:100px">' +
+        '<span>Sponsored</span><a href="/torneo">Prova il nostro torneo</a>' +
+        '<button>Gioca</button></div>' +
+        '<div class="game-suggestions promo" id="suggestions" ' +
+        'style="height:100px"><p>Suggerimenti: altri giochi daily</p>' +
+        '<a href="/quiz/jetlagged">JetLagged</a> ' +
+        '<a href="/quiz/totoquiz">TotoQuiz</a>' +
+        '<button>Gioca ora</button></div>' +
+        '<button id="play">Gioca</button>' +
+        '<script>window.__play=0;document.getElementById("play")' +
+        '.addEventListener("click",function(){window.__play++;});</script>' +
+        '</main>'), 'init');
+      await page.waitForTimeout(1800);
+      const r = await page.evaluate(() => {
+        const shown = sel => {
+          const el = document.querySelector(sel);
+          return !!el && el.getBoundingClientRect().height > 0 &&
+            getComputedStyle(el).display !== 'none';
+        };
+        return {
+          kofi: shown('#kofi-wrap'), kofiBtn: shown('.kofi-button'),
+          house: shown('#house-promo'),
+          suggestions: shown('#suggestions')
+        };
+      });
+      check('falsi positivi v3.4.0: Ko-fi/house promo/suggerimenti intatti',
+        r.kofi && r.kofiBtn && r.house && r.suggestions,
+        JSON.stringify(r));
+      await page.click('#play');
+      check('falsi positivi v3.4.0: gioco cliccabile',
+        await page.evaluate(() => window.__play) === 1);
+      check('falsi positivi v3.4.0: conteggio ads esatto = 0',
         await adsTotal(page) === 0, String(await adsTotal(page)));
       await page.close();
     }

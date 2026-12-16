@@ -166,6 +166,18 @@ namespace FiliQuiz
             ("33across.com", "pubblicita"),
             ("sharethrough.com", "pubblicita"),
             ("triplelift.com", "pubblicita"),
+            // SSP/demand rilevati su Nerdle (Longitude Ads: Prebid+GAM).
+            // Nomi verificati: Rich Audience è richaudience.com
+            // (senza trattino); Conversant è oggi Epsilon, ma
+            // conversantmedia.com resta il dominio ads.txt/SSP.
+            ("gumgum.com", "pubblicita"),
+            ("kargo.com", "pubblicita"),
+            ("insticator.com", "pubblicita"),
+            ("richaudience.com", "pubblicita"),
+            ("conversantmedia.com", "pubblicita"),
+            ("epsilon.com", "pubblicita"),
+            // Amazon Publisher Services: solo l'host aps, mai amazon.com.
+            ("aps.amazon.com", "pubblicita"),
             ("sovrn.com", "pubblicita"),
             ("lijit.com", "pubblicita"),
             ("media.net", "pubblicita"),
@@ -201,12 +213,21 @@ namespace FiliQuiz
             ("ezoic.com", "pubblicita"),
             ("ezoic.net", "pubblicita"),
             ("ezojs.com", "pubblicita"),
+            ("ezodn.com", "pubblicita"),
             ("gatekeeperconsent.com", "consenso"),
-            // Freestar (tag serviti da pub.network).
+            // Freestar (tag serviti da pub.network; FoodGuessr,
+            // GuessTheHouse) + Blockthrough anti-adblock (btloader).
             ("freestar.com", "pubblicita"),
             ("pub.network", "pubblicita"),
-            // Altre piattaforme gestite note.
+            ("btloader.com", "pubblicita"),
+            ("blockthrough.com", "pubblicita"),
+            // Longitude Ads (Nerdle: Prebid+GAM, banner/modale/
+            // interstitial pre-replay).
+            ("longitudeads.com", "pubblicita"),
+            // Playwire (Rankdle/Spotle/TimeGuessr; tag anche da
+            // cdn.intergient.com, rilevato su Rankdle).
             ("playwire.com", "pubblicita"),
+            ("intergient.com", "pubblicita"),
             ("venatus.com", "pubblicita"),
             ("nitropay.com", "pubblicita"),
             ("snigel.com", "pubblicita"),
