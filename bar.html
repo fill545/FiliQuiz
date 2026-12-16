@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>FiliQuiz</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Barra gioco 3.3: flat design, superfici solide, hairline sotto.
+     Controlli a goccia elastica, pillole di stato che si espandono,
+     toast che entra in espansione dall'alto a destra. */
+  :root{
+    --ink:#1d1d1f; --grey:#6e6e73; --blue:#0071e3; --blue-dark:#0060c9;
+    --blue-tint:#e8f1fd; --green:#1a9e4b; --green-dark:#146c36;
+    --green-tint:#e4f6ea; --fill:#ececf0; --line:#e3e3e8;
+    --spring:cubic-bezier(.34,1.45,.4,1);
+    --spring-soft:cubic-bezier(.3,1.22,.35,1);
+    --ease:cubic-bezier(.32,.72,.24,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#ffffff}
+  body{
+    font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,system-ui,sans-serif;
+    color:var(--ink);-webkit-font-smoothing:antialiased;user-select:none;
+  }
+  button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .bar{
+    height:64px;display:flex;align-items:center;gap:14px;
+    padding:0 16px;position:relative;background:#ffffff;
+    border-bottom:1px solid var(--line);
+  }
+  .press{transition:transform .36s var(--spring),background-color .2s var(--ease),color .2s}
+  .press:hover{transform:scale(1.05)}
+  .press:active{transform:scale(.9);transition-duration:.11s}
+  .back{
+    display:inline-flex;align-items:center;gap:4px;height:40px;
+    padding:0 18px 0 12px;border-radius:20px;flex:0 0 auto;
+    background:var(--blue-tint);color:var(--blue-dark);
+    font-size:14.5px;font-weight:600;
+  }
+  .back:hover{background:#d8e9fc}
+  .back svg{transition:transform .4s var(--spring)}
+  .back:hover svg{transform:translateX(-3px)}
+  .avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;
+    flex:0 0 42px;border:1px solid var(--line);background:#fff;
+    transition:transform .45s var(--spring)}
+  .avatar:hover{transform:scale(1.09)}
+  .avatar.pop{animation:avatar-pop .55s var(--spring)}
+  @keyframes avatar-pop{0%{transform:scale(.6);opacity:0}
+    60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+  .title{min-width:0;line-height:1.18}
+  .title h1{font-size:16.5px;font-weight:700;letter-spacing:-.014em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title p{font-size:12.5px;color:var(--grey);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .title.swap{animation:title-in .5s var(--ease)}
+  @keyframes title-in{from{opacity:0;transform:translateY(6px)}
+    to{opacity:1;transform:none}}
+  /* Pillola di caricamento: si espande dal suo bordo destro. */
+  .status{
+    margin-left:auto;display:flex;align-items:center;gap:9px;height:36px;
+    padding:0 15px;border-radius:18px;flex:0 0 auto;
+    background:var(--fill);font-size:13px;font-weight:600;color:var(--grey);
+    white-space:nowrap;opacity:0;transform:translateY(3px) scale(.88);
+    transform-origin:right center;pointer-events:none;
+    transition:opacity .28s var(--ease),transform .48s var(--spring);
+  }
+  .status.on{opacity:1;transform:none}
+  .spin{width:15px;height:15px;border-radius:50%;flex:0 0 15px;
+    border:2.5px solid #bcd8fb;border-top-color:var(--blue);
+    animation:rot .75s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .blocked{
+    display:none;align-items:center;gap:7px;height:36px;padding:0 14px;
+    border-radius:18px;flex:0 0 auto;margin-left:auto;
+    background:var(--green-tint);color:var(--green-dark);
+    font-size:12.5px;font-weight:700;white-space:nowrap;
+  }
+  .blocked.on{display:inline-flex;animation:pill-in .5s var(--spring)}
+  .blocked.pulse{animation:pulse .5s var(--spring)}
+  @keyframes pill-in{from{opacity:0;transform:scale(.8)}
+    to{opacity:1;transform:scale(1)}}
+  @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.14)}
+    100%{transform:scale(1)}}
+  .status.on + .blocked{margin-left:0}
+  .tools{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+  .tool{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    color:var(--grey)}
+  .tool:hover{background:var(--fill);color:var(--ink)}
+  .tool:active{background:var(--blue-tint);color:var(--blue-dark)}
+  .tool svg{display:block;transition:transform .45s var(--spring)}
+  .tool:hover svg{transform:scale(1.1)}
+  #reload:hover svg{transform:rotate(40deg) scale(1.08)}
+  .progress{position:absolute;left:0;right:0;bottom:-1px;height:3px;
+    overflow:hidden;opacity:0;transition:opacity .3s}
+  .progress.on{opacity:1}
+  .progress i{display:block;height:100%;width:36%;background:var(--blue);
+    border-radius:2px;animation:slide 1.15s var(--ease) infinite}
+  @keyframes slide{0%{transform:translateX(-115%)}100%{transform:translateX(290%)}}
+  /* Toast: si espande dall'angolo in alto a destra, come una goccia. */
+  .toast{
+    position:fixed;top:14px;right:324px;z-index:5;
+    background:var(--ink);color:#fff;
+    font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;
+    opacity:0;transform:translateY(-10px) scale(.82);
+    transform-origin:top right;pointer-events:none;
+    transition:opacity .28s var(--ease),transform .5s var(--spring);
+  }
+  .toast.on{opacity:1;transform:none}
+  @media (max-width:760px){
+    .title p,.blocked span{display:none}
+    .blocked{padding:0 11px}
+    .toast{right:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <button class="back press" id="back" title="Torna ai giochi (Alt+Freccia sinistra)">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg>
+    Giochi
+  </button>
+  <img class="avatar" id="avatar" src="" alt="">
+  <div class="title">
+    <h1 id="name">Gioco</h1>
+    <p id="sub"></p>
+  </div>
+  <div class="status" id="status"><span class="spin"></span><span id="status-text">Caricamento…</span></div>
+  <div class="blocked" id="blocked" title="Annunci, traccianti, banner cookie e notifiche bloccati in questa sessione">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6v5.2c0 4.6-3 8-7 9.7-4-1.7-7-5.1-7-9.7V5.6L12 3Z"/><path d="m9 11.6 2.1 2.1L15.4 9.4"/></svg>
+    <span id="blocked-text"></span>
+  </div>
+  <div class="tools">
+    <button class="tool press" id="reload" title="Ricarica il gioco (F5)" aria-label="Ricarica il gioco">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg>
+    </button>
+    <button class="tool press" id="fullscreen" title="Schermo intero (F11)" aria-label="Schermo intero">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button class="tool press" id="external" title="Apri nel browser" aria-label="Apri nel browser">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H11"/></svg>
+    </button>
+  </div>
+  <div class="progress" id="progress"><i></i></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+function send(type){ if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage({ type }); }
+$("#back").onclick = () => send("back");
+$("#reload").onclick = () => send("reload");
+$("#fullscreen").onclick = () => send("fullscreen");
+$("#external").onclick = () => send("external");
+let toastTimer = null;
+window.filiquizBar = {
+  setGame(name, category, host, avatar){
+    $("#name").textContent = name;
+    $("#sub").textContent = category + " · " + host;
+    if (avatar) $("#avatar").src = avatar;
+    for (const [sel, cls] of [["#avatar","pop"],[".title","swap"]]){
+      const el = $(sel);
+      el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    }
+  },
+  setLoading(on, text){
+    $("#status").classList.toggle("on", !!on);
+    $("#progress").classList.toggle("on", !!on);
+    if (text) $("#status-text").textContent = text;
+  },
+  setBlocked(n){
+    n = Math.max(0, n | 0);
+    const pill = $("#blocked");
+    const wasOn = pill.classList.contains("on");
+    const changed = pill.dataset.n !== String(n);
+    pill.dataset.n = n;
+    pill.classList.toggle("on", n > 0);
+    $("#blocked-text").textContent = n + (n === 1 ? " bloccato" : " bloccati");
+    if (wasOn && changed && n > 0){
+      pill.classList.remove("pulse"); void pill.offsetWidth;
+      pill.classList.add("pulse");
+    }
+  },
+  toast(text){
+    const t = $("#toast");
+    t.textContent = text;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("on"), 3200);
+  }
+};
+</script>
+</body>
+</html>

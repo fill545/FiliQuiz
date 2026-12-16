@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>FiliQuiz</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Errore offline 3.3: flat, carta bianca su fondo chiaro,
+     entrata in espansione morbida, pulsanti a goccia elastica. */
+  :root{--ink:#1d1d1f;--grey:#6e6e73;--blue:#0071e3;--blue-dark:#0060c9;
+    --fill:#ececf0;--line:#e3e3e8;
+    --spring:cubic-bezier(.34,1.45,.4,1);--ease:cubic-bezier(.32,.72,.24,1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{height:100vh;display:grid;place-items:center;color:var(--ink);
+    background:#f5f5f7;
+    font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .card{text-align:center;width:min(480px,calc(100vw - 44px));
+    padding:46px 42px 40px;
+    background:#ffffff;border:1px solid var(--line);border-radius:28px;
+    animation:pop .55s var(--spring) both}
+  @keyframes pop{from{opacity:0;transform:scale(.94) translateY(14px)}
+    to{opacity:1;transform:none}}
+  .icon{width:70px;height:70px;margin:0 auto 23px;border-radius:50%;
+    background:#fdf0dd;color:#b25e09;display:grid;place-items:center;
+    animation:icon-pop .65s var(--spring) .08s both}
+  @keyframes icon-pop{from{opacity:0;transform:scale(.55)}
+    to{opacity:1;transform:scale(1)}}
+  h1{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+    font-size:26px;font-weight:700;letter-spacing:-.021em;line-height:1.16;
+    animation:rise .55s var(--ease) .14s both}
+  p{font-size:15px;line-height:1.58;color:var(--grey);margin-top:11px;
+    animation:rise .55s var(--ease) .2s both}
+  @keyframes rise{from{opacity:0;transform:translateY(9px)}
+    to{opacity:1;transform:none}}
+  .actions{display:flex;gap:12px;justify-content:center;margin-top:31px;
+    animation:rise .55s var(--ease) .26s both}
+  button{font:inherit;font-size:15px;font-weight:600;border:0;cursor:pointer;
+    height:50px;padding:0 27px;border-radius:25px;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:background-color .2s,transform .38s var(--spring)}
+  button:hover{transform:scale(1.045)}
+  button:active{transform:scale(.92);transition-duration:.11s}
+  button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+  .primary{background:var(--blue);color:#fff}
+  .primary:hover{background:var(--blue-dark)}
+  .primary svg{transition:transform .5s var(--spring)}
+  .primary:hover svg{transform:rotate(50deg)}
+  .ghost{background:var(--fill);color:var(--ink)}
+  .ghost:hover{background:#e0e0e6}
+  @media (max-width:520px){
+    .card{padding:38px 26px 32px}
+    .actions{flex-direction:column-reverse}
+    .actions button{justify-content:center;width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">
+    <svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.4" r="1.15" fill="currentColor" stroke="none"/><path d="m4 4 16 16"/></svg>
+  </div>
+  <h1 id="title">Il gioco non si è caricato</h1>
+  <p id="message">Controlla la connessione a internet e riprova: i giochi sono i siti veri, quindi senza rete non possono partire.</p>
+  <div class="actions">
+    <button class="ghost" id="back">Torna ai giochi</button>
+    <button class="primary" id="retry"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v4h-4"/></svg>Riprova</button>
+  </div>
+</div>
+<script>
+"use strict";
+function send(type){ if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage({ type }); }
+document.getElementById("retry").onclick = () => send("retry");
+document.getElementById("back").onclick = () => send("back");
+const q = new URLSearchParams(location.search);
+if (q.get("game")) document.getElementById("title").textContent = q.get("game") + " non si è caricato";
+</script>
+</body>
+</html>

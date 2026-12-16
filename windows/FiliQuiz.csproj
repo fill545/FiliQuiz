@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Consente la compilazione per Windows da Linux/macOS -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <AssemblyName>FiliQuiz</AssemblyName>
+    <RootNamespace>FiliQuiz</RootNamespace>
+    <Product>FiliQuiz</Product>
+    <Title>FiliQuiz</Title>
+    <Company>Filippo Girolami</Company>
+    <Description>FiliQuiz - 23 daily quiz veri, dentro un unico guscio</Description>
+    <Version>3.4.0</Version>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- Solo italiano: niente DLL satellite di altre lingue (piu' leggero) -->
+    <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <!-- MSB3277: conflitto WindowsBase noto e innocuo del pacchetto WebView2 (parte WPF, non usata) -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Percorso di app.html da incorporare come risorsa.
+         Sovrascrivibile da riga di comando: -p:AppHtmlPath=/percorso/app.html -->
+    <AppHtmlPath Condition="'$(AppHtmlPath)' == ''">placeholder.html</AppHtmlPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <!-- Integrazione installer Velopack (hook installazione/aggiornamento) -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(AppHtmlPath)" LogicalName="app.html" />
+    <EmbeddedResource Include="protection.js" LogicalName="protection.js" />
+    <None Include="icon.ico" />
+    <None Include="icon.png" />
+  </ItemGroup>
+
+</Project>

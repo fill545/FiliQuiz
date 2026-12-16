@@ -1,0 +1,15 @@
+# Build e cache locali
+tools/.cache/
+tools/node_modules/
+tools/__pycache__/
+windows/bin/
+windows/obj/
+windows/dist/
+publish/
+dist/
+
+# Screenshot di verifica locali
+shots-v*/
+shots-v32-avatar.png
+
+# Icona: sta nel repo (serve al workflow per il pacchetto Velopack)

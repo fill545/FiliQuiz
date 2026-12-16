@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>FiliQuiz</title>
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; background:#14101f; color:#fff;
+         display:grid; place-items:center; height:100vh; margin:0; text-align:center; }
+  h1 { font-size:44px; margin:0 0 8px; }
+  p { opacity:.75; margin:4px 0; }
+  button { margin-top:18px; padding:10px 22px; border:0; border-radius:999px;
+           background:#7c3aed; color:#fff; font-size:16px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div>
+  <h1>FiliQuiz</h1>
+  <p>Pagina segnaposto per la prova di compilazione.</p>
+  <p id="stato">localStorage: verifica…</p>
+  <button id="b">Tocca per contare</button>
+</div>
+<script>
+  var n = parseInt(localStorage.getItem('fq-prova') || '0', 10);
+  function mostra() {
+    document.getElementById('stato').textContent =
+      'localStorage persistente su ' + location.origin + ' — conteggio salvato: ' + n;
+  }
+  document.getElementById('b').addEventListener('click', function () {
+    n += 1; localStorage.setItem('fq-prova', String(n)); mostra();
+  });
+  mostra();
+</script>
+</body>
+</html>
