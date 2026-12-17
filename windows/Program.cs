@@ -45,7 +45,12 @@ internal static class Program
     {
         // Deve essere la prima riga: gestisce gli hook dell'installer
         // Velopack (installazione, aggiornamento, disinstallazione).
-        VelopackApp.Build().Run();
+        VelopackApp.Build()
+            .SetAppUserModelId("FilippoGirolami.FiliQuiz")
+            .OnAfterInstallFastCallback(_ => IconRefresh.Run())
+            .OnAfterUpdateFastCallback(_ => IconRefresh.Run())
+            .OnFirstRun(_ => IconRefresh.Run())
+            .Run();
 
         // Identita' stabile per la barra delle applicazioni: Windows
         // raggruppa e aggiune l'app con la sua icona (exe + finestra),
@@ -62,6 +67,10 @@ internal static class Program
             Log("Istanza gia' in esecuzione: esco.");
             return;
         }
+
+        // Icone: una volta per versione, in parallelo (scorciatoie, barra
+        // applicazioni, stub, cache Explorer). Non blocca mai l'avvio.
+        IconRefresh.RunOncePerVersion();
 
         // Controllo aggiornamenti subito, in parallelo all'interfaccia.
         UpdateService.BeginCheck();
@@ -161,7 +170,14 @@ internal static class Program
             MinimumSize = new Size(900, 620);
             Size = new Size(1280, 840);
             StartPosition = FormStartPosition.CenterScreen;
-            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+            try
+            {
+                using Stream? iconStream = Assembly.GetExecutingAssembly()
+                    .GetManifestResourceStream("icon.ico");
+                Icon = iconStream != null
+                    ? new Icon(iconStream)
+                    : Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
             catch { /* icona di sistema: non e' un problema */ }
             RestoreWindowState();
             LoadZoom();
@@ -732,6 +748,436 @@ internal static class Program
             {
                 // Non bloccare la chiusura per questo.
             }
+        }
+    }
+
+    // Icona ovunque Windows la mostra (v3.6.1, solo icone).
+    // Causa delle icone vecchie: scorciatoie e stub di avvio nascono alla
+    // prima installazione (icona blu pre-3.5.0); gli aggiornamenti Velopack
+    // sostituiscono solo la cartella "current", e Explorer tiene in cache
+    // l'icona per percorso. Qui, a ogni installazione/aggiornamento e una
+    // volta per versione all'avvio: icona .ico con nome versionato (cache
+    // aggirata), scorciatoie Desktop/Start/barra applicazioni riscritte con
+    // IconLocation esplicita e AppUserModelID coerente, icona incorporata
+    // nello stub aggiornata, notifica alla shell. Nessun dato utente toccato.
+    internal static class IconRefresh
+    {
+        private const string AppId = "FilippoGirolami.FiliQuiz";
+
+        private static string Version =>
+            Assembly.GetExecutingAssembly().GetName().Version is { } v
+                ? $"{v.Major}.{v.Minor}.{v.Build}"
+                : "0.0.0";
+
+        private static string DataDir => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FiliQuiz");
+
+        public static void RunOncePerVersion()
+        {
+            try
+            {
+                string marker = Path.Combine(DataDir, $"icon-refresh-{Version}.done");
+                if (File.Exists(marker)) return;
+                var thread = new Thread(() =>
+                {
+                    try
+                    {
+                        Run();
+                        Directory.CreateDirectory(DataDir);
+                        File.WriteAllText(marker, DateTime.UtcNow.ToString("o"));
+                    }
+                    catch (Exception ex) { Program.Log("Refresh icone non riuscito: " + ex.Message); }
+                });
+                thread.SetApartmentState(ApartmentState.STA);
+                thread.IsBackground = true;
+                thread.Start();
+            }
+            catch { /* le icone non devono mai bloccare l'avvio */ }
+        }
+
+        public static void Run()
+        {
+            try
+            {
+                byte[]? iconBytes = ReadEmbeddedIcon();
+                if (iconBytes == null || iconBytes.Length == 0) return;
+
+                string exePath = Environment.ProcessPath ?? Application.ExecutablePath;
+                string baseDir = AppContext.BaseDirectory.TrimEnd('\\');
+                string root = baseDir;
+                string? parent = Path.GetDirectoryName(baseDir);
+                if (parent != null
+                    && string.Equals(Path.GetFileName(baseDir), "current", StringComparison.OrdinalIgnoreCase)
+                    && (File.Exists(Path.Combine(parent, "Update.exe"))
+                        || File.Exists(Path.Combine(parent, "FiliQuiz.exe"))))
+                {
+                    root = parent;
+                }
+
+                string iconFile = Path.Combine(root, $"FiliQuiz-icon-{Version}.ico");
+                try { WriteIfChanged(iconFile, iconBytes); }
+                catch
+                {
+                    Directory.CreateDirectory(DataDir);
+                    iconFile = Path.Combine(DataDir, $"FiliQuiz-icon-{Version}.ico");
+                    WriteIfChanged(iconFile, iconBytes);
+                }
+
+                string? stub = null;
+                string stubCandidate = Path.Combine(root, "FiliQuiz.exe");
+                if (!string.Equals(stubCandidate, exePath, StringComparison.OrdinalIgnoreCase)
+                    && File.Exists(stubCandidate))
+                {
+                    stub = stubCandidate;
+                    try { UpdateStubIcon(stub, iconBytes); }
+                    catch (Exception ex) { Program.Log("Icona stub non aggiornata: " + ex.Message); }
+                }
+
+                string target = stub ?? exePath;
+                int updated = 0;
+                foreach (string lnk in CandidateShortcuts())
+                {
+                    try
+                    {
+                        if (UpdateShortcut(lnk, target, root, iconFile)) updated++;
+                    }
+                    catch (Exception ex)
+                    {
+                        Program.Log($"Scorciatoia non aggiornata ({lnk}): {ex.Message}");
+                    }
+                }
+
+                NotifyShell(target);
+                NotifyShell(iconFile);
+                SHChangeNotify(0x08000000 /* SHCNE_ASSOCCHANGED */, 0, IntPtr.Zero, IntPtr.Zero);
+                Program.Log($"Refresh icone {Version}: icona {iconFile}, scorciatoie aggiornate {updated}.");
+            }
+            catch (Exception ex)
+            {
+                Program.Log("Refresh icone non riuscito: " + ex.Message);
+            }
+        }
+
+        private static byte[]? ReadEmbeddedIcon()
+        {
+            using Stream? src = Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico");
+            if (src == null) return null;
+            using var ms = new MemoryStream();
+            src.CopyTo(ms);
+            return ms.ToArray();
+        }
+
+        private static void WriteIfChanged(string path, byte[] bytes)
+        {
+            if (File.Exists(path) && File.ReadAllBytes(path).SequenceEqual(bytes)) return;
+            string tmp = path + ".tmp";
+            File.WriteAllBytes(tmp, bytes);
+            File.Move(tmp, path, overwrite: true);
+        }
+
+        private static IEnumerable<string> CandidateShortcuts()
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            string startMenu = Environment.GetFolderPath(Environment.SpecialFolder.StartMenu);
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            string[] known =
+            {
+                Path.Combine(desktop, "FiliQuiz.lnk"),
+                Path.Combine(startMenu, "Programs", "FiliQuiz.lnk"),
+                Path.Combine(startMenu, "FiliQuiz.lnk"),
+            };
+            foreach (string p in known)
+                if (File.Exists(p) && seen.Add(p)) yield return p;
+
+            // Icone gia' aggiunte alla barra delle applicazioni.
+            string pinned = Path.Combine(appData,
+                @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+            if (Directory.Exists(pinned))
+            {
+                foreach (string p in Directory.GetFiles(pinned, "*.lnk"))
+                    if (seen.Add(p)) yield return p;
+            }
+        }
+
+        private static bool UpdateShortcut(string lnkPath, string target, string workDir, string iconFile)
+        {
+            var link = (IShellLinkW)new ShellLink();
+            var persist = (IPersistFile)link;
+            persist.Load(lnkPath, 0);
+            var sb = new System.Text.StringBuilder(1024);
+            link.GetPath(sb, sb.Capacity, IntPtr.Zero, 0);
+            string oldTarget = sb.ToString();
+            bool ours = oldTarget.IndexOf("FiliQuiz", StringComparison.OrdinalIgnoreCase) >= 0
+                || string.Equals(Path.GetFileName(lnkPath), "FiliQuiz.lnk", StringComparison.OrdinalIgnoreCase);
+            if (!ours) return false;
+
+            link.SetPath(target);
+            link.SetWorkingDirectory(workDir);
+            link.SetIconLocation(iconFile, 0);
+            link.SetDescription("FiliQuiz");
+            try
+            {
+                var store = (IPropertyStore)link;
+                var key = new PropertyKey
+                {
+                    FmtId = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), // PKEY_AppUserModel_ID
+                    Pid = 5,
+                };
+                var value = new PropVariant { Vt = 31 /* VT_LPWSTR */, Ptr = Marshal.StringToCoTaskMemUni(AppId) };
+                try
+                {
+                    store.SetValue(ref key, ref value);
+                    store.Commit();
+                }
+                finally { Marshal.FreeCoTaskMem(value.Ptr); }
+            }
+            catch { /* AppUserModelID sulla scorciatoia: meglio averlo, non indispensabile */ }
+            persist.Save(lnkPath, true);
+            try { File.SetLastWriteTimeUtc(lnkPath, DateTime.UtcNow); } catch { }
+            NotifyShell(lnkPath);
+            Marshal.ReleaseComObject(link);
+            return true;
+        }
+
+        // Sostituisce le risorse icona dello stub di avvio con quelle nuove,
+        // lavorando su una copia temporanea validata prima della sostituzione.
+        private static void UpdateStubIcon(string stubPath, byte[] icoBytes)
+        {
+            var entries = ParseIco(icoBytes);
+            if (entries.Count == 0) return;
+            string tmp = stubPath + ".icon-tmp";
+            File.Copy(stubPath, tmp, overwrite: true);
+            try
+            {
+                IntPtr handle = BeginUpdateResource(tmp, false);
+                if (handle == IntPtr.Zero) throw new InvalidOperationException("BeginUpdateResource fallita");
+                bool ok = true;
+                try
+                {
+                    // Via le vecchie risorse icona, dentro le nuove (lingua neutra).
+                    foreach ((int type, int id, int lang) in EnumerateIconResources(tmp))
+                        ok &= UpdateResource(handle, (IntPtr)type, (IntPtr)id, (ushort)lang, null, 0);
+                    for (int i = 0; i < entries.Count; i++)
+                    {
+                        byte[] data = entries[i].Data;
+                        ok &= UpdateResource(handle, (IntPtr)3 /* RT_ICON */, (IntPtr)(i + 1), 0, data, (uint)data.Length);
+                    }
+                    byte[] group = BuildGroupIcon(entries);
+                    ok &= UpdateResource(handle, (IntPtr)14 /* RT_GROUP_ICON */, (IntPtr)1, 0, group, (uint)group.Length);
+                }
+                finally
+                {
+                    if (!EndUpdateResource(handle, !ok)) ok = false;
+                }
+                if (!ok) throw new InvalidOperationException("UpdateResource fallita");
+
+                // Validazione: la copia deve restare un PE con il gruppo icona.
+                byte[] head = File.ReadAllBytes(tmp);
+                if (head.Length < 1024 || head[0] != (byte)'M' || head[1] != (byte)'Z')
+                    throw new InvalidOperationException("Stub temporaneo non valido");
+                if (!HasIconGroup(tmp))
+                    throw new InvalidOperationException("Gruppo icona assente nello stub temporaneo");
+
+                string backup = Path.Combine(DataDir, "stub-backup.exe");
+                Directory.CreateDirectory(DataDir);
+                File.Replace(tmp, stubPath, backup, ignoreMetadataErrors: true);
+                try { File.SetLastWriteTimeUtc(stubPath, DateTime.UtcNow); } catch { }
+                NotifyShell(stubPath);
+            }
+            finally
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+            }
+        }
+
+        private sealed record IcoEntry(byte Width, byte Height, byte ColorCount, byte Reserved,
+            ushort Planes, ushort BitCount, byte[] Data);
+
+        private static List<IcoEntry> ParseIco(byte[] ico)
+        {
+            var list = new List<IcoEntry>();
+            if (ico.Length < 6) return list;
+            int count = BitConverter.ToUInt16(ico, 4);
+            for (int i = 0; i < count; i++)
+            {
+                int e = 6 + i * 16;
+                if (e + 16 > ico.Length) break;
+                uint size = BitConverter.ToUInt32(ico, e + 8);
+                uint offset = BitConverter.ToUInt32(ico, e + 12);
+                if (offset + size > ico.Length) continue;
+                var data = new byte[size];
+                Array.Copy(ico, offset, data, 0, size);
+                list.Add(new IcoEntry(ico[e], ico[e + 1], ico[e + 2], ico[e + 3],
+                    BitConverter.ToUInt16(ico, e + 4), BitConverter.ToUInt16(ico, e + 6), data));
+            }
+            return list;
+        }
+
+        private static byte[] BuildGroupIcon(List<IcoEntry> entries)
+        {
+            using var ms = new MemoryStream();
+            using var w = new BinaryWriter(ms);
+            w.Write((ushort)0);
+            w.Write((ushort)1);
+            w.Write((ushort)entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                IcoEntry e = entries[i];
+                w.Write(e.Width); w.Write(e.Height); w.Write(e.ColorCount); w.Write(e.Reserved);
+                w.Write(e.Planes); w.Write(e.BitCount);
+                w.Write((uint)e.Data.Length);
+                w.Write((ushort)(i + 1));
+            }
+            w.Flush();
+            return ms.ToArray();
+        }
+
+        private static List<(int, int, int)> EnumerateIconResources(string exePath)
+        {
+            var found = new List<(int, int, int)>();
+            IntPtr module = LoadLibraryEx(exePath, IntPtr.Zero, 0x00000002 /* LOAD_LIBRARY_AS_DATAFILE */);
+            if (module == IntPtr.Zero) return found;
+            try
+            {
+                foreach (int type in new[] { 3, 14 })
+                {
+                    EnumResourceNames(module, (IntPtr)type, (h, t, name, param) =>
+                    {
+                        int id = name.ToInt32();
+                        if (id > 0 && id < 65536)
+                        {
+                            EnumResourceLanguages(module, (IntPtr)type, name, (h2, t2, n2, lang, p2) =>
+                            {
+                                found.Add((type, id, lang));
+                                return true;
+                            }, IntPtr.Zero);
+                        }
+                        return true;
+                    }, IntPtr.Zero);
+                }
+            }
+            finally { FreeLibrary(module); }
+            return found;
+        }
+
+        private static bool HasIconGroup(string exePath)
+        {
+            IntPtr module = LoadLibraryEx(exePath, IntPtr.Zero, 0x00000002);
+            if (module == IntPtr.Zero) return false;
+            try { return FindResource(module, (IntPtr)1, (IntPtr)14) != IntPtr.Zero; }
+            finally { FreeLibrary(module); }
+        }
+
+        private static void NotifyShell(string path)
+        {
+            try
+            {
+                // SHCNE_UPDATEITEM | SHCNF_PATHW | SHCNF_FLUSH
+                SHChangeNotify(0x00002000, 0x0005 | 0x1000, path, null);
+            }
+            catch { }
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern void SHChangeNotify(int eventId, uint flags, string? item1, string? item2);
+
+        [DllImport("shell32.dll")]
+        private static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr BeginUpdateResource(string fileName, bool deleteExistingResources);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool UpdateResource(IntPtr handle, IntPtr type, IntPtr name,
+            ushort language, byte[]? data, uint size);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool EndUpdateResource(IntPtr handle, bool discard);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr LoadLibraryEx(string fileName, IntPtr file, uint flags);
+
+        [DllImport("kernel32.dll")]
+        private static extern bool FreeLibrary(IntPtr module);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr FindResource(IntPtr module, IntPtr name, IntPtr type);
+
+        private delegate bool EnumResNameProc(IntPtr module, IntPtr type, IntPtr name, IntPtr param);
+        private delegate bool EnumResLangProc(IntPtr module, IntPtr type, IntPtr name, ushort lang, IntPtr param);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool EnumResourceNames(IntPtr module, IntPtr type, EnumResNameProc callback, IntPtr param);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool EnumResourceLanguages(IntPtr module, IntPtr type, IntPtr name,
+            EnumResLangProc callback, IntPtr param);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct PropertyKey
+        {
+            public Guid FmtId;
+            public uint Pid;
+        }
+
+        [StructLayout(LayoutKind.Explicit, Size = 24)]
+        private struct PropVariant
+        {
+            [FieldOffset(0)] public ushort Vt;
+            [FieldOffset(8)] public IntPtr Ptr;
+        }
+
+        [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+        private class ShellLink { }
+
+        [ComImport, Guid("000214F9-0000-0000-C000-000000000046"),
+         InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellLinkW
+        {
+            void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder file,
+                int maxPath, IntPtr findData, uint flags);
+            void GetIDList(out IntPtr idList);
+            void SetIDList(IntPtr idList);
+            void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder name, int maxName);
+            void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string name);
+            void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder dir, int maxPath);
+            void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string dir);
+            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder args, int maxPath);
+            void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string args);
+            void GetHotkey(out ushort hotkey);
+            void SetHotkey(ushort hotkey);
+            void GetShowCmd(out int showCmd);
+            void SetShowCmd(int showCmd);
+            void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder iconPath,
+                int maxPath, out int iconIndex);
+            void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string iconPath, int iconIndex);
+            void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string relativePath, uint reserved);
+            void Resolve(IntPtr window, uint flags);
+            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string file);
+        }
+
+        [ComImport, Guid("0000010B-0000-0000-C000-000000000046"),
+         InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPersistFile
+        {
+            void GetClassID(out Guid classId);
+            [PreserveSig] int IsDirty();
+            void Load([MarshalAs(UnmanagedType.LPWStr)] string fileName, uint mode);
+            void Save([MarshalAs(UnmanagedType.LPWStr)] string? fileName, bool remember);
+            void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string? fileName);
+            void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string fileName);
+        }
+
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"),
+         InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IPropertyStore
+        {
+            void GetCount(out uint count);
+            void GetAt(uint index, out PropertyKey key);
+            void GetValue(ref PropertyKey key, out PropVariant value);
+            void SetValue(ref PropertyKey key, ref PropVariant value);
+            void Commit();
         }
     }
 }

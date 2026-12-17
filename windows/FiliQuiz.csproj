@@ -15,7 +15,7 @@
     <Title>FiliQuiz</Title>
     <Company>Filippo Girolami</Company>
     <Description>FiliQuiz - 23 daily quiz veri, dentro un unico guscio</Description>
-    <Version>3.6.0</Version>
+    <Version>3.6.1</Version>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
@@ -44,7 +44,7 @@
   <ItemGroup>
     <EmbeddedResource Include="$(AppHtmlPath)" LogicalName="app.html" />
     <EmbeddedResource Include="protection.js" LogicalName="protection.js" />
-    <None Include="icon.ico" />
+    <EmbeddedResource Include="icon.ico" LogicalName="icon.ico" />
     <None Include="icon.png" />
   </ItemGroup>
 
