@@ -5,7 +5,7 @@
 #   tools/build-windows.sh [percorso/app.html] [versione]
 # Esempi:
 #   tools/build-windows.sh                      # usa windows/placeholder.html, v1.0.0
-#   tools/build-windows.sh ../app.html 3.4.0    # guscio flat (bar/error + assets/avatars accanto)
+#   tools/build-windows.sh ../app.html 3.5.0    # guscio flat (bar/error + assets/avatars accanto)
 #
 # Risultato in windows/dist/:
 #   FiliQuiz-win-Setup.exe      installer (Velopack, collegamento Desktop+Start)

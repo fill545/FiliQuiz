@@ -41,13 +41,15 @@ portable Velopack riceve gli aggiornamenti.
   ricreati né le 630 foto della v2, solo le 23 avatar ufficiali della home
   (foto con licenza libera, crediti in app).
 - Dalla 3.2.0 flat design, avatar veri e protezione attiva; dalla
-  3.4.0 home/menu migliorati con animazioni ad espansione e
-  pubblicità rimossa con collasso dei contenitori/spazi riservati,
-  senza riquadri vuoti. Restano solo i dati essenziali dei giochi.
+  3.4.0 home essenziale e pubblicità rimossa con collasso dei
+  contenitori/spazi riservati, senza riquadri vuoti. Dalla 3.5.0
+  icona verde (niente blu) anche in barra delle applicazioni e
+  verifica completa dei 23 giochi. Restano solo i dati essenziali
+  dei giochi.
 - Il Setup non è firmato: SmartScreen può chiedere conferma al primo
   avvio (Ulteriori informazioni → Esegui comunque).
 - Serve il runtime Microsoft Edge WebView2 (di serie su Windows 11);
   .NET non serve, la build è self-contained.
 - Prove locali del popup senza rete: variabile d'ambiente
-  `FILIQUIZ_SIMULATE_UPDATE=3.4.0`; feed di prova locale con
+  `FILIQUIZ_SIMULATE_UPDATE=3.5.0`; feed di prova locale con
   `FILIQUIZ_UPDATE_FEED=<cartella o URL del feed Velopack>`.

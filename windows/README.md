@@ -16,8 +16,8 @@ vista gioco all'URL vero del sito. Serve internet per giocare.
 
 ```bash
 cd ~/workspace/filiquiz
-bash tools/build-windows.sh ~/workspace/filiquiz/app.html 3.4.0
-node tools/verify-v33.js
+bash tools/build-windows.sh ~/workspace/filiquiz/app.html 3.5.0
+node tools/verify-v35.js
 node tools/verify-protection.js   # verifica headless del guscio + screenshot
 ```
 
@@ -49,9 +49,11 @@ Non usare `dotnet-install.sh` in questa VM (muore in estrazione).
   WebView2 (di serie su Windows 11): se manca, messaggio in italiano.
 - Eseguibile non firmato: SmartScreen probabile al primo avvio.
 - Dimensioni v3.0.0 (16/12/2026): Setup ~76 MB, portable ~68 MB
-- v3.4.0 (16/12/2026): home/menu flat migliorati con animazioni
-  ad espansione; pubblicità rimossa dal DOM con collasso dei
-  contenitori e degli spazi riservati (niente riquadri vuoti),
+- v3.5.0 (17/12/2026): home essenziale rifinita, icona verde
+  scuro FQ con punto ambra (niente blu) in exe/finestra/installer/
+  barra delle applicazioni (AppUserModelID stabile), verifica
+  completa dei 23 giochi; pubblicità rimossa dal DOM con collasso
+  dei contenitori e degli spazi riservati (niente riquadri vuoti),
   cookie/notifiche bloccati (`Protection.cs`, `protection.js`).
   (v2: 133/125 MB; il resto è il runtime .NET self-contained).
 - Non verificabile da Linux: avvio/installazione reali, caricamento

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -46,6 +47,12 @@ internal static class Program
         // Velopack (installazione, aggiornamento, disinstallazione).
         VelopackApp.Build().Run();
 
+        // Identita' stabile per la barra delle applicazioni: Windows
+        // raggruppa e aggiune l'app con la sua icona (exe + finestra),
+        // anche dopo gli aggiornamenti Velopack.
+        try { SetCurrentProcessExplicitAppUserModelID("FilippoGirolami.FiliQuiz"); }
+        catch { /* senza AppUserModelID l'app parte comunque */ }
+
         Directory.CreateDirectory(DataDir);
         Log("Avvio FiliQuiz " + Assembly.GetExecutingAssembly().GetName().Version);
 
@@ -80,6 +87,9 @@ internal static class Program
         Application.Run(new MainForm());
         Log("Chiusura.");
     }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appID);
 
     private static void ExtractAppHtml()
     {

@@ -5,7 +5,7 @@
 <title>FiliQuiz</title>
 <link rel="icon" href="data:,">
 <style>
-  /* Barra gioco 3.3: flat design, superfici solide, hairline sotto.
+  /* Barra gioco 3.5: flat design, superfici solide, hairline sotto.
      Controlli a goccia elastica, pillole di stato che si espandono,
      toast che entra in espansione dall'alto a destra. */
   :root{
@@ -83,10 +83,10 @@
   @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.14)}
     100%{transform:scale(1)}}
   .status.on + .blocked{margin-left:0}
-  .tools{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-  .tool{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+  .tools{display:flex;align-items:center;gap:2px;flex:0 0 auto;background:var(--fill);border-radius:23px;padding:3px}
+  .tool{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
     color:var(--grey)}
-  .tool:hover{background:var(--fill);color:var(--ink)}
+  .tool:hover{background:#ffffff;color:var(--ink)}
   .tool:active{background:var(--blue-tint);color:var(--blue-dark)}
   .tool svg{display:block;transition:transform .45s var(--spring)}
   .tool:hover svg{transform:scale(1.1)}

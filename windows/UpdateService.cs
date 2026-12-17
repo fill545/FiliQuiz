@@ -163,7 +163,7 @@ internal static class UpdateService
     }
 }
 
-// Popup aggiornamento FiliQuiz 3.3: flat design, card bianca, marchio
+// Popup aggiornamento FiliQuiz 3.5: flat design, card bianca, marchio
 // FQ piatto, pillola versione, tasti a capsula, barra di download
 // a capsula con percentuale. Titolo: "Nuova versione disponibile".
 internal sealed class UpdateDialog : Form
@@ -206,12 +206,15 @@ internal sealed class UpdateDialog : Form
         header.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            // Marchio: quadrato blu arrotondato con FQ, come in home.
-            using var mark = new SolidBrush(Blue);
+            // Marchio: quadrato verde scuro con FQ e punto ambra,
+            // come l'icona dell'app (niente blu).
+            using var mark = new SolidBrush(Color.FromArgb(20, 108, 54));
             using var markPath = RoundedPath(new Rectangle(32, 26, 44, 44), 13);
             e.Graphics.FillPath(mark, markPath);
             using var fqFont = new Font("Segoe UI", 15F, FontStyle.Bold);
-            e.Graphics.DrawString("FQ", fqFont, Brushes.White, 38, 36);
+            e.Graphics.DrawString("FQ", fqFont, Brushes.White, 36, 36);
+            using var dot = new SolidBrush(Color.FromArgb(245, 166, 35));
+            e.Graphics.FillEllipse(dot, 66, 56, 7, 7);
             using var brandFont = new Font("Segoe UI", 15F, FontStyle.Bold);
             using var ink = new SolidBrush(Ink);
             e.Graphics.DrawString("FiliQuiz", brandFont, ink, 88, 34);

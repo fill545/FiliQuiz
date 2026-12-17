@@ -25,11 +25,12 @@ Size It Up, Spotle, Timdle, TimeGuessr, TotoQuiz, Wordle.
   e risultati daily sopravvivono a chiusure e aggiornamenti. Il
   contatore degli elementi bloccati è nella barra del gioco e nel
   foglio Protezione della home.
-- Flat design (3.4.0): superfici piatte e pulite, colori solidi,
-  home con prossima sfida a colore di categoria, menu categorie
-  con indicatore liquido, tile giochi con immagine profilo
-  circolare vera (icona ufficiale del sito sorgente), animazioni
-  fluide ad espansione sui controlli e sulle transizioni.
+- Flat design (3.5.0): superfici piatte e pulite, colori solidi,
+  home essenziale e leggibile (avatar circolare vero + nome,
+  progresso del giorno), menu categorie con indicatore liquido,
+  animazioni fluide ad espansione sui controlli e sulle transizioni.
+  Icona app verde scuro con FQ bianco e punto ambra (niente blu),
+  stessa in finestra, installer e barra delle applicazioni.
 - Barra superiore: torna ai giochi, ricarica, schermo intero
   (F11), apri nel browser. Caricamento con fasi, errori in italiano
   con Riprova, nuove finestre e download gestiti dentro l'app,
@@ -50,15 +51,15 @@ Size It Up, Spotle, Timdle, TimeGuessr, TotoQuiz, Wordle.
 - `tools/build-windows.sh` — build Windows x64 da Linux/macOS.
 - `windows/Protection.cs` + `windows/protection.js` — blocchi di
   rete e in pagina (cookie, notifiche, pubblicità, traccianti).
-- `tools/verify-v33.js` — verifica headless del guscio e screenshot.
-- `tools/verify-protection.js` — verifica dei blocchi e del collasso spazi (197 controlli).
+- `tools/verify-v35.js` — verifica headless del guscio e screenshot.
+- `tools/verify-protection.js` — verifica dei blocchi e del collasso spazi (292 controlli).
 
 ## Ricostruire
 
 ```bash
 cd ~/workspace/filiquiz
-bash tools/build-windows.sh ~/workspace/filiquiz/app.html 3.4.0
-node tools/verify-v33.js
+bash tools/build-windows.sh ~/workspace/filiquiz/app.html 3.5.0
+node tools/verify-v35.js
 node tools/verify-protection.js
 ```
 
