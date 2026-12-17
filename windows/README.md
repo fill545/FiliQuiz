@@ -49,6 +49,7 @@ Non usare `dotnet-install.sh` in questa VM (muore in estrazione).
   WebView2 (di serie su Windows 11): se manca, messaggio in italiano.
 - Eseguibile non firmato: SmartScreen probabile al primo avvio.
 - Dimensioni v3.0.0 (16/12/2026): Setup ~76 MB, portable ~68 MB
+- v3.5.1 (17/12/2026): giocabilità reale verificata con interazione su tutti e 23 i giochi; protection.js non rimuove più nodi dal DOM (collasso reversibile con auto-guarigione, prima scansione dopo idratazione, velo anti-adblock vuoto neutralizzato): corretti Spotle, Angle, Rankdle, Food Guesser.
 - v3.5.0 (17/12/2026): home essenziale rifinita, icona verde
   scuro FQ con punto ambra (niente blu) in exe/finestra/installer/
   barra delle applicazioni (AppUserModelID stabile), verifica

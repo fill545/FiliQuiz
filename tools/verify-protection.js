@@ -439,6 +439,8 @@ async function runBrowserFixture() {
     // Ponte finto verso il guscio, come window.chrome.webview in WebView2.
     await page.addInitScript(() => {
       window.__protectionMessages = [];
+      window.visEl = function (el) { return !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0; };
+      window.visCount = function (sel) { return [...document.querySelectorAll(sel)].filter(function (el) { return window.visEl(el); }).length; };
       window.chrome = window.chrome || {};
       window.chrome.webview = {
         postMessage: function (msg) { window.__protectionMessages.push(msg); }
@@ -563,6 +565,8 @@ async function runAdFixtures() {
     const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
     await page.addInitScript(() => {
       window.__protectionMessages = [];
+      window.visEl = function (el) { return !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0; };
+      window.visCount = function (sel) { return [...document.querySelectorAll(sel)].filter(function (el) { return window.visEl(el); }).length; };
       window.chrome = window.chrome || {};
       window.chrome.webview = {
         postMessage: function (msg) { window.__protectionMessages.push(msg); }
@@ -603,12 +607,12 @@ async function runAdFixtures() {
       check('top banner: prima il gioco è spinto giù (130px)',
         before.gameTop === 130, JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const after = await page.evaluate(() => ({
-        wrap: !!document.getElementById('top-wrap'),
-        banner: !!document.querySelector('.ad-banner'),
+        wrap: visEl(document.getElementById('top-wrap')),
+        banner: visEl(document.querySelector('.ad-banner')),
         gameTop: document.getElementById('game').offsetTop,
-        gameVisible: !!document.getElementById('play').offsetParent ||
+        gameVisible: visEl(document.getElementById('play')).offsetParent ||
           document.getElementById('play').getBoundingClientRect().height > 0
       }));
       check('top banner: wrapper rimosso dal DOM', !after.wrap);
@@ -634,10 +638,10 @@ async function runAdFixtures() {
         '<aside id="side" style="width:320px;padding:10px;background:#eee">' +
         '<div class="ad-slot" style="width:300px;height:600px;background:#c00">' +
         'Sponsor</div></aside></div>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        side: !!document.getElementById('side'),
-        slot: !!document.querySelector('.ad-slot'),
+        side: visEl(document.getElementById('side')),
+        slot: visEl(document.querySelector('.ad-slot')),
         gameWidth: document.getElementById('game').getBoundingClientRect().width
       }));
       check('side 300x600: colonna ads rimossa', !r.side && !r.slot);
@@ -665,13 +669,13 @@ async function runAdFixtures() {
       check('in-feed: prima p2 a 322 e p3 a 452',
         before.p2 === 322 && before.p3 === 452, JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const after = await page.evaluate(() => ({
-        adPlaceholder: !!document.querySelector('.ad-placeholder'),
-        placeholder: !!document.querySelector('.placeholder'),
+        adPlaceholder: visEl(document.querySelector('.ad-placeholder')),
+        placeholder: visEl(document.querySelector('.placeholder')),
         p2: document.getElementById('p2').offsetTop,
         p3: document.getElementById('p3').offsetTop,
-        article: !!document.getElementById('feed')
+        article: visEl(document.getElementById('feed'))
       }));
       check('in-feed: placeholder rimossi, nessun riquadro residuo',
         !after.adPlaceholder && !after.placeholder);
@@ -692,9 +696,9 @@ async function runAdFixtures() {
         'right:0;height:90px;background:#c00">Sponsor fisso</div>',
         { bodyAttrs: ' style="padding-bottom:100px" class="has-sticky-ad"' }),
         'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        sticky: !!document.querySelector('.sticky-ad'),
+        sticky: visEl(document.querySelector('.sticky-ad')),
         bodyPaddingBottom: getComputedStyle(document.body).paddingBottom,
         bodyClass: document.body.className
       }));
@@ -714,9 +718,9 @@ async function runAdFixtures() {
         'right:0;height:90px;background:#c00">Anchor sponsor</div>' +
         GAME_MAIN,
         { htmlAttrs: ' style="margin-top:90px"' }), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        anchor: !!document.querySelector('.anchor-ad'),
+        anchor: visEl(document.querySelector('.anchor-ad')),
         htmlMarginTop: getComputedStyle(document.documentElement).marginTop,
         gameTop: document.getElementById('game').getBoundingClientRect().top
       }));
@@ -744,9 +748,9 @@ async function runAdFixtures() {
         'title="Video della domanda" src="https://example.com/embed"></iframe>' +
         '<iframe id="f-widget" width="300" height="250" title="Widget meteo" ' +
         'src="https://example.com/widget"></iframe>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => {
-        const has = id => !!document.getElementById(id);
+        const has = id => visEl(document.getElementById(id));
         return {
           banner: has('f-banner'), w1: has('w1'), adsHost: has('f-ads-host'),
           title: has('f-title'), leaderboard: has('f-leaderboard'),
@@ -779,12 +783,12 @@ async function runAdFixtures() {
       check('annidati: prima il gioco è a 344px', before === 344,
         String(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const after = await page.evaluate(() => ({
-        n1: !!document.getElementById('n1'),
-        n2: !!document.getElementById('n2'),
-        slot: !!document.querySelector('.ad-slot'),
-        ins: !!document.querySelector('ins.adsbygoogle'),
+        n1: visEl(document.getElementById('n1')),
+        n2: visEl(document.getElementById('n2')),
+        slot: visEl(document.querySelector('.ad-slot')),
+        ins: visEl(document.querySelector('ins.adsbygoogle')),
         gameTop: document.getElementById('game').offsetTop
       }));
       check('annidati: tutti gli antenati vuoti rimossi',
@@ -812,9 +816,9 @@ async function runAdFixtures() {
           document.body.insertBefore(wrap, document.getElementById('game'));
         }, 500);
       });
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(3000);
       let r = await page.evaluate(() => ({
-        late: !!document.getElementById('late-wrap'),
+        late: visEl(document.getElementById('late-wrap')),
         gameTop: document.getElementById('game').offsetTop
       }));
       check('ritardo: ad iniettata dopo 500ms rimossa col wrapper', !r.late);
@@ -830,9 +834,9 @@ async function runAdFixtures() {
           document.body.appendChild(widget);
         }, 300);
       });
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(3000);
       r = await page.evaluate(() => ({
-        taboola: !!document.querySelector('.taboola'),
+        taboola: visEl(document.querySelector('.taboola')),
         path: location.pathname
       }));
       check('SPA: pushState avvenuto e widget taboola rimosso',
@@ -849,9 +853,9 @@ async function runAdFixtures() {
           document.body.appendChild(sticky);
         }, 300);
       });
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(3000);
       check('hashchange: sticky iniettata rimossa',
-        await page.evaluate(() => !document.querySelector('.sticky-ad')));
+        await page.evaluate(() => !visEl(document.querySelector('.sticky-ad'))));
       check('ritardo/SPA/hash: conteggio ads esatto = 3',
         await adsTotal(page) === 3, String(await adsTotal(page)));
       await page.close();
@@ -867,10 +871,10 @@ async function runAdFixtures() {
         '<iframe width="320" height="480" ' +
         'src="https://googleads.g.doubleclick.net/pagead/ads"></iframe></div>',
         { bodyAttrs: ' style="overflow:hidden"' }), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        overlay: !!document.getElementById('overlay'),
-        iframe: !!document.querySelector('iframe'),
+        overlay: visEl(document.getElementById('overlay')),
+        iframe: visEl(document.querySelector('iframe')),
         overflow: document.body.style.overflow
       }));
       check('interstitial: overlay rimosso senza cliccare contenuti',
@@ -897,11 +901,11 @@ async function runAdFixtures() {
         'left:0;right:0;height:80px;background:#333;color:#fff">' +
         '<p>Disattiva adblock per continuare a leggere.</p>' +
         '<button>Ho capito</button></div>' + GAME_MAIN), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        notice: !!document.querySelector('.adblock-notice'),
-        article: !!document.getElementById('article'),
-        paywall: !!document.getElementById('paywall')
+        notice: visEl(document.querySelector('.adblock-notice')),
+        article: visEl(document.getElementById('article')),
+        paywall: visEl(document.getElementById('paywall'))
       }));
       check('anti-adblock: banner rimosso', !r.notice);
       check('anti-adblock: articolo intatto', r.article);
@@ -943,9 +947,9 @@ async function runAdFixtures() {
         '<script>window.__play=0;document.getElementById("play")' +
         '.addEventListener("click",function(){window.__play++;});</script>' +
         '</main>'), 'init');
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const r = await page.evaluate(() => {
-        const has = sel => !!document.querySelector(sel);
+        const has = sel => visEl(document.querySelector(sel));
         const visible = sel => {
           const el = document.querySelector(sel);
           return !!el && el.getBoundingClientRect().height > 0 &&
@@ -1002,9 +1006,9 @@ async function runAdFixtures() {
         '<div id="google_ads_iframe_1" style="width:300px;height:250px"></div>' +
         '<section class="native-ad"><a href="https://example.com/4">' +
         'Offerta nativa</a></section>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => {
-        const has = sel => !!document.querySelector(sel);
+        const has = sel => visEl(document.querySelector(sel));
         return {
           taboola: has('.taboola'), outbrain: has('.outbrain'),
           criteo: has('#criteo-slot'), autoPlaced: has('.google-auto-placed'),
@@ -1039,10 +1043,9 @@ async function runAdFixtures() {
         '<div class="skyscraper" style="width:160px;height:600px;' +
         'background:#eee"></div>' +
         '<p id="marker" style="height:40px">Contenuto vero</p>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        leftovers: document.querySelectorAll(
-          '.ad-wrapper,.leaderboard-ad,.ad-placeholder,.mpu,.skyscraper').length,
+        leftovers: visCount('.ad-wrapper,.leaderboard-ad,.ad-placeholder,.mpu,.skyscraper'),
         markerTop: document.getElementById('marker').offsetTop
       }));
       check('vuoti riservati: nessun riquadro residuo', r.leftovers === 0,
@@ -1065,12 +1068,12 @@ async function runAdFixtures() {
         '<div class="ad-slot">Offerta quattro</div></div>' +
         '<ins class="adsbygoogle" style="display:block;width:300px;' +
         'height:250px"></ins>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       let r = await page.evaluate(() => ({
-        wrap: !!document.getElementById('wrap-generic'),
-        sidebar: !!document.querySelector('.ad-sidebar'),
-        slots: document.querySelectorAll('.ad-slot,.ad-banner').length,
-        ins: !!document.querySelector('ins.adsbygoogle')
+        wrap: visEl(document.getElementById('wrap-generic')),
+        sidebar: visEl(document.querySelector('.ad-sidebar')),
+        slots: visCount('.ad-slot,.ad-banner'),
+        ins: visEl(document.querySelector('ins.adsbygoogle'))
       }));
       check('conteggio: wrapper generico collassato dopo gli slot', !r.wrap);
       check('conteggio: sidebar e slot rimossi', !r.sidebar && r.slots === 0);
@@ -1082,7 +1085,7 @@ async function runAdFixtures() {
         document.querySelector('#game h1').textContent = 'Il gioco aggiornato';
         window.dispatchEvent(new Event('resize'));
       });
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       check('conteggio: nessun doppio conteggio dopo mutazione/resize',
         await adsTotal(page) === 4, String(await adsTotal(page)));
       await page.close();
@@ -1097,12 +1100,12 @@ async function runAdFixtures() {
         'background:#e5e5e5"></div>' +
         '<p id="after" style="height:40px">Dopo la pubblicità.</p></div>'),
         'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        label: !!document.querySelector('.ad-label'),
-        box: !!document.getElementById('empty-box'),
+        label: visEl(document.querySelector('.ad-label')),
+        box: visEl(document.getElementById('empty-box')),
         afterTop: document.getElementById('after').offsetTop,
-        feed: !!document.getElementById('feed')
+        feed: visEl(document.getElementById('feed'))
       }));
       check('etichetta+box: etichetta e riquadro vuoto rimossi',
         !r.label && !r.box, JSON.stringify(r));
@@ -1121,12 +1124,12 @@ async function runAdFixtures() {
         '.attachShadow({mode:"open"});root.innerHTML=' +
         '\'<div class="ad-banner" style="height:90px;background:#c00">' +
         'Sponsor shadow</div><p>Testo vero shadow</p>\';</script>'), 'init');
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const r = await page.evaluate(() => {
         const host = document.getElementById('shadow-host');
         return {
           host: !!host,
-          banner: !!(host && host.shadowRoot &&
+          banner: visEl(host && host.shadowRoot &&
             host.shadowRoot.querySelector('.ad-banner')),
           text: !!(host && host.shadowRoot &&
             host.shadowRoot.querySelector('p'))
@@ -1148,9 +1151,9 @@ async function runAdFixtures() {
         '<aside id="side" style="width:320px;padding:10px;background:#eee">' +
         '<div class="ad-slot" style="width:300px;height:600px">Sponsor</div>' +
         '</aside></div>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        side: !!document.getElementById('side'),
+        side: visEl(document.getElementById('side')),
         gameWidth: document.getElementById('game').getBoundingClientRect().width,
         columns: getComputedStyle(document.getElementById('grid'))
           .gridTemplateColumns
@@ -1170,9 +1173,9 @@ async function runAdFixtures() {
         '<div class="ad-banner" style="height:110px;background:#c00">' +
         'Sponsor</div>' +
         '<main id="game"><h1>Gioco</h1></main></div>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        banner: !!document.querySelector('.ad-banner'),
+        banner: visEl(document.querySelector('.ad-banner')),
         gameTop: document.getElementById('game').getBoundingClientRect().top
       }));
       check('griglia riga: banner rimosso e gioco a 0',
@@ -1195,11 +1198,11 @@ async function runAdFixtures() {
       check('hero: prima altezza 300, dopo a 300',
         before.hero === 300 && before.after === 300, JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const after = await page.evaluate(() => ({
-        slot: !!document.querySelector('.ad-slot'),
+        slot: visEl(document.querySelector('.ad-slot')),
         hero: document.getElementById('hero').offsetHeight,
-        title: !!document.querySelector('#hero h2'),
+        title: visEl(document.querySelector('#hero h2')),
         afterTop: document.getElementById('after').offsetTop
       }));
       check('hero: slot rimosso, titolo intatto', !after.slot && after.title);
@@ -1216,9 +1219,9 @@ async function runAdFixtures() {
         'right:0;height:90px;background:#c00">Anchor</div>' + GAME_MAIN,
         { bodyAttrs: ' style="position:fixed;top:-90px;width:100%"' }),
         'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        anchor: !!document.querySelector('.anchor-ad'),
+        anchor: visEl(document.querySelector('.anchor-ad')),
         position: document.body.style.position,
         top: document.body.style.top
       }));
@@ -1243,10 +1246,10 @@ async function runAdFixtures() {
         '<div id="text-antiadblock" style="position:fixed;bottom:0;' +
         'left:0;right:0;height:70px;background:#222;color:#fff">' +
         '<p>Please disable your ad blocker to continue.</p></div>'), 'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        overlay: !!document.getElementById('generic-overlay'),
-        notice: !!document.getElementById('text-antiadblock')
+        overlay: visEl(document.getElementById('generic-overlay')),
+        notice: visEl(document.getElementById('text-antiadblock'))
       }));
       check('overlay generico: rimosso (conteneva iframe ads)', !r.overlay);
       check('anti-adblock testuale: banner rimosso', !r.notice);
@@ -1273,13 +1276,13 @@ async function runAdFixtures() {
         '<div id="google_vignette" style="position:fixed;inset:0;' +
         'z-index:9999;background:#000"><button>Chiudi</button></div>'),
         'init');
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(2800);
       const r = await page.evaluate(() => ({
-        iframes: document.querySelectorAll('iframe').length,
-        ezoic: !!document.getElementById('ezoic-pub-ad-placeholder-101'),
-        prebid: !!document.querySelector('.prebid-slot'),
-        medianet: !!document.querySelector('.medianet'),
-        vignette: !!document.getElementById('google_vignette')
+        iframes: visCount('iframe'),
+        ezoic: visEl(document.getElementById('ezoic-pub-ad-placeholder-101')),
+        prebid: visEl(document.querySelector('.prebid-slot')),
+        medianet: visEl(document.querySelector('.medianet')),
+        vignette: visEl(document.getElementById('google_vignette'))
       }));
       check('dimensioni standard: tutti gli iframe banner rimossi',
         r.iframes === 0, JSON.stringify(r));
@@ -1363,25 +1366,25 @@ async function runAdFixtures() {
       check('Flagle: script ads bloccato a rete (mai eseguito)',
         !before.adthriveLoaded);
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const after = await page.evaluate(() => {
         const board = document.getElementById('board').getBoundingClientRect();
         return {
-          topWrap: !!document.getElementById('top-wrap'),
-          colLeft: !!document.getElementById('col-left'),
-          colRight: !!document.getElementById('col-right'),
-          slots: document.querySelectorAll(
+          topWrap: visEl(document.getElementById('top-wrap')),
+          colLeft: visEl(document.getElementById('col-left')),
+          colRight: visEl(document.getElementById('col-right')),
+          slots: visCount(
             '.adthrive-ad,.raptive-ad,#adthrive-sticky-footer,' +
-            '.raptive-player-sticky,#adthrive-interstitial').length,
-          iframes: document.querySelectorAll('iframe').length,
-          videos: document.querySelectorAll('video').length,
+            '.raptive-player-sticky,#adthrive-interstitial'),
+          iframes: visCount('iframe'),
+          videos: visCount('video'),
           layoutTop: document.getElementById('flagle-layout').offsetTop,
           boardTop: board.top, boardCenter: board.left + board.width / 2,
           gameWidth: document.getElementById('game')
             .getBoundingClientRect().width,
           bodyPadding: getComputedStyle(document.body).paddingBottom,
           bodyClass: document.body.className,
-          guessPresent: !!document.getElementById('guess')
+          guessPresent: visEl(document.getElementById('guess'))
         };
       });
       check('Flagle: nessun riquadro residuo (wrap/colonne/slot/iframe/video)',
@@ -1452,22 +1455,21 @@ async function runAdFixtures() {
       check('Mediavine/Ezoic: prima board spinta a 130 dal generico',
         before.boardTop === 130, JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const after = await page.evaluate(() => ({
-        generic: !!document.getElementById('generic-top'),
-        mvWrap: !!document.getElementById('mv-wrap'),
-        mvBox: !!document.querySelector('.mv-ad-box'),
-        ezoicWrap: !!document.getElementById('ezoic-wrap'),
-        ezoic: !!document.getElementById('ezoic-pub-ad-placeholder-101'),
-        dataSlots: document.querySelectorAll(
-          '[data-raptive-placeholder],[data-mediavine-ad]').length,
-        playlist: !!document.querySelector('.sticky-playlist-player'),
-        adhesion: !!document.querySelector('.adhesion'),
-        iframes: document.querySelectorAll('iframe').length,
-        videos: document.querySelectorAll('video').length,
+        generic: visEl(document.getElementById('generic-top')),
+        mvWrap: visEl(document.getElementById('mv-wrap')),
+        mvBox: visEl(document.querySelector('.mv-ad-box')),
+        ezoicWrap: visEl(document.getElementById('ezoic-wrap')),
+        ezoic: visEl(document.getElementById('ezoic-pub-ad-placeholder-101')),
+        dataSlots: visCount('[data-raptive-placeholder],[data-mediavine-ad]'),
+        playlist: visEl(document.querySelector('.sticky-playlist-player')),
+        adhesion: visEl(document.querySelector('.adhesion')),
+        iframes: visCount('iframe'),
+        videos: visCount('video'),
         boardTop: document.getElementById('board').getBoundingClientRect().top,
         afterTop: document.getElementById('after').offsetTop,
-        afterPresent: !!document.getElementById('after')
+        afterPresent: visEl(document.getElementById('after'))
       }));
       check('Mediavine/Ezoic: nessun riquadro residuo',
         !after.generic && !after.mvWrap && !after.mvBox &&
@@ -1510,9 +1512,9 @@ async function runAdFixtures() {
         '<script>window.__play=0;document.getElementById("play")' +
         '.addEventListener("click",function(){window.__play++;});</script>' +
         '</main>'), 'init');
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const r = await page.evaluate(() => {
-        const has = sel => !!document.querySelector(sel);
+        const has = sel => visEl(document.querySelector(sel));
         const shown = sel => {
           const el = document.querySelector(sel);
           return !!el && getComputedStyle(el).display !== 'none';
@@ -1526,7 +1528,7 @@ async function runAdFixtures() {
           inputShown: shown('#guess2'),
           vendorGameButton: has('#vendor-game-button'),
           gameVideo: has('#gamevideo2'),
-          contentHint: has('.content_hint')
+          contentHint: shown('.content_hint')
         };
       });
       check('falsi positivi vendor: header/shadow-download/board intatti',
@@ -1575,21 +1577,21 @@ async function runAdFixtures() {
           layoutTop: document.getElementById('angle-layout').offsetTop,
           gameWidth: document.getElementById('game').getBoundingClientRect().width,
           boardCenter: board.left + board.width / 2,
-          slots: document.querySelectorAll('[id^="adngin-"]').length
+          slots: visCount('[id^="adngin-"]')
         };
       });
       check('Angle Snigel: prima layout a 125, gioco 680px, 2 slot adngin',
         before.layoutTop === 125 && before.gameWidth === 680 &&
         before.slots === 2, JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const after = await page.evaluate(() => {
         const board = document.getElementById('board').getBoundingClientRect();
         return {
-          topWrap: !!document.getElementById('top-wrap'),
-          sideWrap: !!document.getElementById('side-wrap'),
-          slots: document.querySelectorAll('[id^="adngin-"]').length,
-          iframes: document.querySelectorAll('iframe').length,
+          topWrap: visEl(document.getElementById('top-wrap')),
+          sideWrap: visEl(document.getElementById('side-wrap')),
+          slots: visCount('[id^="adngin-"]'),
+          iframes: visCount('iframe'),
           layoutTop: document.getElementById('angle-layout').offsetTop,
           gameWidth: document.getElementById('game').getBoundingClientRect().width,
           boardTop: board.top, boardCenter: board.left + board.width / 2
@@ -1643,9 +1645,9 @@ async function runAdFixtures() {
       const before = await page.evaluate(() => ({
         menuHeight: document.getElementById('menu').offsetHeight,
         gameTop: document.getElementById('game').offsetTop,
-        menuAd: !!document.querySelector('.menu-ad'),
-        sticky: !!document.querySelector('.freestar-sticky-footer'),
-        wall: !!document.getElementById('btloader-wall'),
+        menuAd: visEl(document.querySelector('.menu-ad')),
+        sticky: visEl(document.querySelector('.freestar-sticky-footer')),
+        wall: visEl(document.getElementById('btloader-wall')),
         bodyPadding: getComputedStyle(document.body).paddingBottom
       }));
       check('GuessTheHouse Freestar: prima menu 130, gioco a 130, muro+sticky',
@@ -1653,15 +1655,15 @@ async function runAdFixtures() {
         before.menuAd && before.sticky && before.wall &&
         before.bodyPadding === '100px', JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const after = await page.evaluate(() => ({
         menuHeight: document.getElementById('menu').offsetHeight,
         gameTop: document.getElementById('game').offsetTop,
-        menuAd: !!document.querySelector('.menu-ad'),
-        sticky: !!document.querySelector('.freestar-sticky-footer'),
-        wall: !!document.getElementById('btloader-wall'),
-        iframes: document.querySelectorAll('iframe').length,
-        nav: !!document.querySelector('#menu nav'),
+        menuAd: visEl(document.querySelector('.menu-ad')),
+        sticky: visEl(document.querySelector('.freestar-sticky-footer')),
+        wall: visEl(document.getElementById('btloader-wall')),
+        iframes: visCount('iframe'),
+        nav: visEl(document.querySelector('#menu nav')),
         bodyPadding: getComputedStyle(document.body).paddingBottom,
         bodyClass: document.body.className
       }));
@@ -1721,23 +1723,23 @@ async function runAdFixtures() {
         modalTop: document.getElementById('victory-modal').offsetTop,
         keyboardBottom: document.getElementById('keyboard').offsetTop +
           document.getElementById('keyboard').offsetHeight,
-        banner: !!document.getElementById('longitudeads-bottom'),
-        modalAd: !!document.querySelector('.longitudeads-modal-ad')
+        banner: visEl(document.getElementById('longitudeads-bottom')),
+        modalAd: visEl(document.querySelector('.longitudeads-modal-ad'))
       }));
       check('Nerdle Longitude: prima banner+ad modale, modale a 490',
         before.banner && before.modalAd && before.modalTop === 490 &&
         before.keyboardBottom === 360, JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const after = await page.evaluate(() => ({
         modalTop: document.getElementById('victory-modal').offsetTop,
-        bannerWrap: !!document.getElementById('banner-wrap'),
-        banner: !!document.getElementById('longitudeads-bottom'),
-        modalAd: !!document.querySelector('.longitudeads-modal-ad'),
-        modal: !!document.getElementById('victory-modal'),
-        board: !!document.getElementById('board'),
+        bannerWrap: visEl(document.getElementById('banner-wrap')),
+        banner: visEl(document.getElementById('longitudeads-bottom')),
+        modalAd: visEl(document.querySelector('.longitudeads-modal-ad')),
+        modal: visEl(document.getElementById('victory-modal')),
+        board: visEl(document.getElementById('board')),
         keys: document.querySelectorAll('#keyboard button').length,
-        iframes: document.querySelectorAll('iframe').length
+        iframes: visCount('iframe')
       }));
       check('Nerdle Longitude: banner e ad modale rimossi col wrapper',
         !after.bannerWrap && !after.banner && !after.modalAd &&
@@ -1790,8 +1792,8 @@ async function runAdFixtures() {
         const house = document.getElementById('house-card').getBoundingClientRect();
         return {
           card2Left: c2.left, houseTop: house.top,
-          sponsored: !!document.getElementById('sponsored-card'),
-          rail: !!document.querySelector('.playwire-bottom-rail'),
+          sponsored: visEl(document.getElementById('sponsored-card')),
+          rail: visEl(document.querySelector('.playwire-bottom-rail')),
           bodyPadding: getComputedStyle(document.body).paddingBottom
         };
       });
@@ -1800,18 +1802,18 @@ async function runAdFixtures() {
         before.houseTop === 160 && before.bodyPadding === '90px',
         JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const after = await page.evaluate(() => {
         const c2 = document.getElementById('card-2').getBoundingClientRect();
         const house = document.getElementById('house-card').getBoundingClientRect();
         return {
           card2Left: c2.left, houseLeft: house.left, houseTop: house.top,
-          sponsored: !!document.getElementById('sponsored-card'),
-          rail: !!document.querySelector('.playwire-bottom-rail'),
+          sponsored: visEl(document.getElementById('sponsored-card')),
+          rail: visEl(document.querySelector('.playwire-bottom-rail')),
           gameCards: document.querySelectorAll('.game-card').length,
-          houseCard: !!document.getElementById('house-card'),
-          kofiCard: !!document.getElementById('kofi-card'),
-          iframes: document.querySelectorAll('iframe').length,
+          houseCard: visEl(document.getElementById('house-card')),
+          kofiCard: visEl(document.getElementById('kofi-card')),
+          iframes: visCount('iframe'),
           bodyPadding: getComputedStyle(document.body).paddingBottom,
           bodyClass: document.body.className
         };
@@ -1860,7 +1862,7 @@ async function runAdFixtures() {
           btnTop: btn.top, btnCenterY: btn.top + btn.height / 2,
           hitIsSticky: !!(hit && hit.closest &&
             hit.closest('#mv-sticky')),
-          sticky: !!document.getElementById('mv-sticky'),
+          sticky: visEl(document.getElementById('mv-sticky')),
           bodyPadding: getComputedStyle(document.body).paddingBottom
         };
       });
@@ -1868,7 +1870,7 @@ async function runAdFixtures() {
         before.sticky && before.hitIsSticky && before.btnTop === 690 &&
         before.bodyPadding === '90px', JSON.stringify(before));
       await page.addScriptTag({ content: protectionSource });
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const after = await page.evaluate(() => {
         const btn = document.getElementById('lock-in').getBoundingClientRect();
         const hit = document.elementFromPoint(
@@ -1876,8 +1878,8 @@ async function runAdFixtures() {
         return {
           btnTop: btn.top,
           hitIsButton: hit === document.getElementById('lock-in'),
-          sticky: !!document.getElementById('mv-sticky'),
-          iframes: document.querySelectorAll('iframe').length,
+          sticky: visEl(document.getElementById('mv-sticky')),
+          iframes: visCount('iframe'),
           bodyPadding: getComputedStyle(document.body).paddingBottom,
           bodyClass: document.body.className
         };
@@ -1918,7 +1920,7 @@ async function runAdFixtures() {
         '<script>window.__play=0;document.getElementById("play")' +
         '.addEventListener("click",function(){window.__play++;});</script>' +
         '</main>'), 'init');
-      await page.waitForTimeout(1800);
+      await page.waitForTimeout(3200);
       const r = await page.evaluate(() => {
         const shown = sel => {
           const el = document.querySelector(sel);

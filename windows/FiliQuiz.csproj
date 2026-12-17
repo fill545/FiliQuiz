@@ -15,7 +15,7 @@
     <Title>FiliQuiz</Title>
     <Company>Filippo Girolami</Company>
     <Description>FiliQuiz - 23 daily quiz veri, dentro un unico guscio</Description>
-    <Version>3.5.0</Version>
+    <Version>3.5.1</Version>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).0</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>

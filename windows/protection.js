@@ -15,7 +15,10 @@
  *  - se non c'è un pulsante di rifiuto (nemmeno dopo aver aperto le
  *    preferenze), nasconde il contenitore e ripristina lo scroll;
  *  - pulizia pubblicitaria completa: i contenitori ads riconosciuti
- *    vengono RIMOSSI dal DOM (non solo nascosti) e i genitori rimasti
+ *    vengono COLLASSATI (mai rimossi dal DOM: React/Svelte/Vue
+ *    tengono riferimenti ai nodi gestiti e rimuoverli rompe il gioco,
+ *    casi reali Spotle/Angle/Rankdle; collasso reversibile con
+ *    auto-guarigione se dentro compare contenuto di gioco) e i genitori rimasti
  *    vuoti vengono collassati/rimossi a loro volta, azzerando
  *    min-height/height/margin/padding riservati, così il layout si
  *    richiude come se la pubblicità non ci fosse mai stata (niente
@@ -948,6 +951,11 @@
       }
       var text = meaningfulText(el);
       if (level === 'medium' && text.length > 30) return true;
+      // Contenitore con molto testo vero o molti controlli con testo:
+      // è contenuto del sito/gioco (es. landing Rankdle), non uno slot,
+      // anche se il nome contiene token ads deboli/forti.
+      if ((level === 'medium' || level === 'strong') &&
+          text.length > 200) return true;
       if ((level === 'strong' || level === 'overlay') &&
           hasGameWords(text) &&
           (text.length > 30 || meaningfulInteractive)) return true;
@@ -1825,6 +1833,7 @@
 
   function collapseStyles(el) {
     try {
+      el.setAttribute('data-filiquiz-collapsed', '1');
       el.style.setProperty('display', 'none', 'important');
       el.style.setProperty('height', '0', 'important');
       el.style.setProperty('min-height', '0', 'important');
@@ -1834,6 +1843,116 @@
       el.style.setProperty('border', '0', 'important');
       el.style.setProperty('flex', '0 0 0px', 'important');
       el.setAttribute('aria-hidden', 'true');
+    } catch (e) { /* ignorato */ }
+  }
+
+  // Ripristina un elemento collassato da noi (auto-guarigione sotto).
+  function restoreCollapsed(el) {
+    try {
+      el.removeAttribute('data-filiquiz-collapsed');
+      el.removeAttribute('aria-hidden');
+      ['display', 'height', 'min-height', 'max-height', 'margin',
+       'padding', 'border', 'flex', 'pointer-events'].forEach(function (prop) {
+        el.style.removeProperty(prop);
+      });
+    } catch (e) { /* ignorato */ }
+  }
+
+  // Auto-guarigione (v3.5.1, casi reali Spotle/Angle/Rankdle): i nodi
+  // NON vengono più rimossi dal DOM, solo collassati, perché React/
+  // Svelte/Vue tengono riferimenti ai nodi che gestiscono e rimuoverli
+  // rompe il gioco (schermata bianca / "Something went wrong"). Se poi
+  // dentro un contenitore collassato compare contenuto vero del gioco
+  // (era un contenitore strutturale ancora vuoto al primo passaggio,
+  // es. .rails-wrapper di Rankdle), lo si ripristina. Una creatività
+  // pubblicitaria non contiene input/canvas né pulsanti di gioco,
+  // quindi gli slot ads restano collassati.
+  function healCollapsed() {
+    try {
+      var collapsed = document.querySelectorAll('[data-filiquiz-collapsed]');
+      for (var i = 0; i < collapsed.length; i++) {
+        var el = collapsed[i];
+        try {
+          var heal = false;
+          if (el.querySelector &&
+              el.querySelector('canvas, input, select, textarea, form')) {
+            heal = true;
+          } else if (el.querySelector &&
+              el.querySelector('iframe[src*="youtube"], iframe[src*="vimeo"], iframe[src*="spotify"], video')) {
+            heal = true; // embed di contenuto (clip Rankdle)
+          } else {
+            var text = meaningfulText(el);
+            if (text.length > 60 && hasGameWords(text)) heal = true;
+            // Molti controlli con testo + testo vero: è una pagina/
+            // sezione del sito renderizzata dentro il contenitore
+            // collassato da vuoto (SPA Rankdle), non una creatività.
+            if (!heal && text.length > 40 && el.querySelectorAll) {
+              var ctrls = el.querySelectorAll('button, a, [role="button"]');
+              var withText = 0;
+              for (var k = 0; k < ctrls.length && k < 60; k++) {
+                if (elementText(ctrls[k]).length >= 2 &&
+                    !isCloseControl(ctrls[k])) withText++;
+              }
+              if (withText >= 3) heal = true;
+            }
+            if (!heal && el.querySelectorAll) {
+              var controls = el.querySelectorAll('button, a, [role="button"]');
+              for (var j = 0; j < controls.length && j < 40; j++) {
+                var ct = elementText(controls[j]);
+                if (ct.length >= 3 && hasGameWords(ct) &&
+                    !isCloseControl(controls[j])) { heal = true; break; }
+              }
+            }
+          }
+          if (heal) restoreCollapsed(el);
+        } catch (e) { /* singolo elemento ignorato */ }
+      }
+    } catch (e) { /* ignorato */ }
+  }
+
+  // Velo vuoto a tutto schermo (caso reale Food Guesser): la modale
+  // anti-adblock svuotata lascia un contenitore fisso trasparente che
+  // intercetta ogni click e il gioco non parte. Un elemento fisso che
+  // copre quasi tutto lo schermo, senza testo significativo e senza
+  // controlli visibili, non è contenuto: si collassa e si rende
+  // trasparente ai click. Modali vere del gioco hanno testo/pulsanti.
+  function sweepEmptyVeils() {
+    try {
+      var els = document.querySelectorAll('div, section, aside');
+      var swept = 0;
+      for (var i = 0; i < els.length && swept < 20; i++) {
+        var el = els[i];
+        try {
+          if (el === document.body || el === document.documentElement) continue;
+          if (el.getAttribute && el.getAttribute('data-filiquiz-collapsed')) continue;
+          var style = computed(el);
+          if (!style || style.position !== 'fixed') continue;
+          if (style.display === 'none' || style.visibility === 'hidden') continue;
+          if (style.pointerEvents === 'none') continue;
+          var rect = rectOf(el);
+          if (rect.width < window.innerWidth * 0.85 ||
+              rect.height < window.innerHeight * 0.85) continue;
+          // Testo VISIBILE: il contenuto nascosto/collassato della
+          // modale anti-adblock resta nel DOM ma non si vede.
+          if (normalizeText(el.innerText || '').length > 0) continue;
+          if (el.querySelector &&
+              el.querySelector('canvas, input, select, textarea, video, form')) continue;
+          var visibleControl = false;
+          var controls = el.querySelectorAll ?
+            el.querySelectorAll('button, a, [role="button"]') : [];
+          for (var j = 0; j < controls.length && j < 40; j++) {
+            if (isVisible(controls[j]) &&
+                elementText(controls[j]).length >= 2) {
+              visibleControl = true; break;
+            }
+          }
+          if (visibleControl) continue;
+          collapseStyles(el);
+          el.style.setProperty('pointer-events', 'none', 'important');
+          swept++;
+        } catch (e) { /* singolo velo ignorato */ }
+      }
+      if (swept > 0) report('ads', swept);
     } catch (e) { /* ignorato */ }
   }
 
@@ -1970,7 +2089,7 @@
         if (!structural && (tag === 'DIV' || tag === 'SECTION' ||
             tag === 'ASIDE' || tag === 'FIGURE' || tag === 'CENTER' ||
             tag === 'SPAN' || tag === 'LI')) {
-          el.remove();
+          collapseStyles(el); // mai remove(): vedi healCollapsed
         } else if (structural && reservedBox &&
                    !tokens.content && !tokens.page && !tokens.layout) {
           collapseStyles(el);
@@ -1990,7 +2109,10 @@
       if (!parent || !parent.isConnected || rootIndex < 0) return;
       if (parent === document.body || parent === document.documentElement) return;
       if (!parent.children || parent.children.length === 0) return;
-      if (parent.children.length !== childCountBefore - 1) return;
+      // Il nodo collassato resta nel DOM (mai remove): i figli sono
+      // gli stessi di prima, il track va tolto comunque.
+      if (parent.children.length !== childCountBefore &&
+          parent.children.length !== childCountBefore - 1) return;
       var style = computed(parent);
       if (!style || (style.display !== 'grid' &&
                      style.display !== 'inline-grid')) return;
@@ -2136,6 +2258,11 @@
         var el = elements[i];
         try {
           if (!el.isConnected && el !== document.documentElement) continue;
+          // Già collassato da noi (o dentro un collassato): non
+          // riclassificare né ricontare; healCollapsed lo ripristina
+          // se dentro compare contenuto vero.
+          if (el.getAttribute && el.getAttribute('data-filiquiz-collapsed')) continue;
+          if (el.closest && el.closest('[data-filiquiz-collapsed]')) continue;
           var cls = classifyElement(el);
           if (!cls) continue;
           if (hasProtectedContent(el, cls.level)) continue;
@@ -2218,12 +2345,11 @@
             });
           });
 
-          var removed = false;
-          try {
-            root.remove();
-            removed = !root.isConnected;
-          } catch (e) { removed = false; }
-          if (!removed) collapseStyles(root);
+          // Mai root.remove(): i framework (React/Svelte/Vue) tengono
+          // riferimenti ai nodi gestiti; rimuoverli rompe il gioco
+          // (Spotle/Angle). Il collasso chiude lo spazio allo stesso
+          // modo ed è reversibile (healCollapsed).
+          collapseStyles(root);
 
           fresh.forEach(function (other) {
             if (countedAds) countedAds.add(other.el);
@@ -2234,8 +2360,9 @@
 
           cleanupAncestors(ancestors, info.height);
           chain.forEach(function (entry) {
-            if (!entry.node.isConnected && entry.parent &&
-                entry.parent.isConnected) {
+            if (entry.node.getAttribute &&
+                entry.node.getAttribute('data-filiquiz-collapsed') &&
+                entry.parent && entry.parent.isConnected) {
               adjustGridParent(entry.parent, entry.index, entry.count,
                 entry.rect);
             }
@@ -2258,14 +2385,24 @@
   var startedAt = Date.now();
   var MAX_SCANS = 8000; // tetto di sicurezza, con throttling sotto
 
+  // Prima scansione solo dopo l'idratazione del framework: toccare il
+  // DOM mentre React/Svelte/Vue stanno montando la pagina rompe il
+  // gioco (casi reali Spotle/Angle/Rankdle). Le ads sono già bloccate
+  // a rete, quindi aspettare ~1,5 s non lascia passare pubblicità:
+  // al massimo un placeholder vuoto resta visibile un attimo.
+  var FIRST_SCAN_DELAY = 1500;
+
   function scan(force) {
     try {
       if (scanCount >= MAX_SCANS && !force) return;
+      if (!force && Date.now() - startedAt < FIRST_SCAN_DELAY) return;
       scanCount++;
       lastScanAt = Date.now();
       injectAdStyle();
+      healCollapsed();
       scanConsent();
       scanAds();
+      sweepEmptyVeils();
     } catch (e) { /* ignorato */ }
   }
 
@@ -2275,6 +2412,8 @@
     // l'osservazione non si spegne (ads tardive, SPA, livelli nuovi).
     var minInterval = (Date.now() - startedAt < 20000) ? 100 : 600;
     var wait = Math.max(0, minInterval - (Date.now() - lastScanAt));
+    var untilFirst = FIRST_SCAN_DELAY - (Date.now() - startedAt);
+    if (untilFirst > wait) wait = untilFirst;
     scanScheduled = true;
     scanTimer = setTimeout(function () {
       scanScheduled = false;
@@ -2292,8 +2431,7 @@
   function start() {
     try {
       denyNotifications();
-      scan(true);
-      [100, 300, 600, 1000, 1500, 2500, 4000, 6000, 10000, 15000,
+      [1600, 2200, 3000, 4000, 6000, 10000, 15000,
        30000, 60000].forEach(function (delay) {
         setTimeout(function () { scan(); }, delay);
       });
@@ -2353,7 +2491,6 @@
     denyNotifications();
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', start, { once: true });
-      setTimeout(function () { scan(true); }, 50);
     } else {
       start();
     }
