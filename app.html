@@ -6,7 +6,7 @@
 <title>FiliQuiz</title>
 <link rel="icon" href="data:,">
 <style>
-  /* FiliQuiz 3.5 — FLAT DESIGN, home essenziale rifinita.
+  /* FiliQuiz 3.6 — FLAT DESIGN premium: verde profondo, ambra, superfici calde.
      Superfici piatte: colori solidi, nessuna sfumatura, nessun vetro,
      nessuna ombra decorativa. Solo ciò che serve per scegliere un
      gioco: avatar vero, nome, categoria. Gerarchia tipografica chiara,
@@ -14,11 +14,11 @@
      controlli e ad espansione morbida sulle tile: solo transform e
      opacity, curve spring, niente scatti. */
   :root{
-    --bg:#f5f5f7; --surface:#ffffff; --ink:#1d1d1f; --grey:#6e6e73;
-    --faint:#86868b; --line:#e3e3e8; --line-strong:#d2d2d7;
-    --blue:#0071e3; --blue-dark:#0060c9; --blue-tint:#e8f1fd;
-    --green:#1a9e4b; --green-dark:#146c36; --green-tint:#e4f6ea;
-    --fill:#ececf0;
+    --bg:#f6f3ec; --surface:#fffdf8; --ink:#17211a; --grey:#5f6d62;
+    --faint:#8a958b; --line:#e7e0d0; --line-strong:#d8cfba;
+    --green:#1a9e4b; --green-dark:#146c36; --green-tint:#e2f2e4;
+    --deep:#0c3520; --deep-2:#14452a; --amber:#f5a623;
+    --fill:#efe9da;
     --spring:cubic-bezier(.34,1.45,.4,1);
     --spring-soft:cubic-bezier(.3,1.22,.35,1);
     --ease:cubic-bezier(.32,.72,.24,1);
@@ -26,16 +26,16 @@
     --display:"Segoe UI Variable Display","Segoe UI",-apple-system,"SF Pro Display",system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scrollbar-color:#c7c7cc transparent}
+  html{scrollbar-color:#cfc6ae transparent}
   body{font-family:var(--font);background:var(--bg);color:var(--ink);
     -webkit-font-smoothing:antialiased;min-height:100vh}
   button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
   img{display:block}
-  ::selection{background:#bcd8fb}
+  ::selection{background:#f7dcab}
   ::-webkit-scrollbar{width:11px;height:11px}
-  ::-webkit-scrollbar-thumb{background:#c7c7cc;border-radius:6px;border:3px solid var(--bg)}
+  ::-webkit-scrollbar-thumb{background:#cfc6ae;border-radius:6px;border:3px solid var(--bg)}
   ::-webkit-scrollbar-track{background:transparent}
-  :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:12px}
+  :focus-visible{outline:2px solid var(--green-dark);outline-offset:2px;border-radius:12px}
   /* Goccia elastica: cresce al passaggio, si schiaccia al tocco,
      torna con un leggero overshoot. */
   .press{transition:transform .38s var(--spring),background-color .2s var(--ease),color .2s}
@@ -47,33 +47,31 @@
   /* ---------- Sidebar ---------- */
   .sidebar{
     position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
-    background:var(--surface);border-right:1px solid var(--line);
-    padding:28px 16px 20px;
+    background:var(--deep);color:#f2f5ee;
+    padding:30px 18px 22px;
   }
   .brand{display:flex;align-items:center;gap:10px;padding:0 8px}
-  .mark{width:36px;height:36px;border-radius:11px;flex:0 0 36px;
-    background:#146c36;color:#fff;font-family:var(--display);position:relative;
+  .mark{width:40px;height:40px;border-radius:12px;flex:0 0 40px;
+    background:var(--amber);color:var(--deep);font-family:var(--display);position:relative;
     font-weight:700;font-size:14px;letter-spacing:-.01em;
     display:grid;place-items:center}
-  .mark::after{content:"";position:absolute;right:6px;bottom:7px;width:6px;height:6px;
-    border-radius:50%;background:#f5a623}
-  .brand h1{font-family:var(--display);font-size:19px;font-weight:700;
-    letter-spacing:-.02em;line-height:1.1}
+  .brand h1{font-family:var(--display);font-size:21px;font-weight:700;
+    letter-spacing:-.022em;line-height:1.1;color:#fff}
   .nav{position:relative;display:flex;flex-direction:column;gap:2px;margin-top:34px;
-    --active-ink:var(--blue-dark)}
+    --active-ink:#ffffff}
   /* Indicatore liquido: si sposta allungandosi come una goccia e
      frena con un overshoot elastico (animazione WAAPI in moveThumb);
      il colore è la tinta solida della categoria attiva. */
-  .nav .thumb{position:absolute;left:0;right:0;top:0;height:42px;
-    border-radius:12px;background:var(--blue-tint);
+  .nav .thumb{position:absolute;left:0;right:0;top:0;height:44px;
+    border-radius:13px;background:var(--deep-2);
     transition:background-color .38s var(--ease);
     pointer-events:none;will-change:transform}
   .cat{position:relative;z-index:1;display:flex;align-items:center;gap:10px;
-    height:42px;padding:0 12px;border-radius:13px;text-align:left;
-    font-size:14.5px;font-weight:500;color:var(--ink);white-space:nowrap;
+    height:44px;padding:0 13px;border-radius:13px;text-align:left;
+    font-size:14.5px;font-weight:500;color:#cfe0d2;white-space:nowrap;
     transition:color .22s,background-color .18s var(--ease),
       transform .34s var(--spring)}
-  .cat:hover{background:var(--bg)}
+  .cat:hover{background:rgba(255,255,255,.07);color:#fff}
   .cat:active{transform:scale(.965)}
   .cat.active{color:var(--active-ink);font-weight:600}
   .cat.active:hover{background:transparent}
@@ -83,22 +81,22 @@
   .cat.active .dot{transform:scale(1.34)}
   .side-spacer{flex:1}
   .protection-btn{display:flex;align-items:center;gap:10px;width:100%;
-    padding:8px 10px;border-radius:14px;background:transparent;text-align:left;
-    border:0;
+    padding:10px 12px;border-radius:16px;background:var(--deep-2);text-align:left;
+    border:0;color:#fff;
     transition:background-color .2s var(--ease),transform .38s var(--spring),
       border-color .2s}
-  .protection-btn:hover{background:var(--bg);transform:scale(1.015)}
+  .protection-btn:hover{background:#1a5233;transform:scale(1.015)}
   .protection-btn:active{transform:scale(.975);transition-duration:.11s}
   .protection-btn .p-ico{width:32px;height:32px;border-radius:50%;flex:0 0 32px;
-    background:var(--green-tint);color:var(--green);display:grid;place-items:center;
+    background:var(--amber);color:var(--deep);display:grid;place-items:center;
     transition:transform .42s var(--spring)}
   .protection-btn:hover .p-ico{transform:scale(1.1)}
   .protection-btn b{display:block;font-size:14.5px;font-weight:500;line-height:1.2;white-space:nowrap}
   .protection-btn > span:nth-child(2){min-width:0}
-  .protection-btn .p-chev{color:var(--faint);flex:0 0 auto;transition:transform .4s var(--spring)}
+  .protection-btn .p-chev{color:#9db8a5;flex:0 0 auto;transition:transform .4s var(--spring)}
   .protection-btn:hover .p-chev{transform:translateX(2px)}
   .protection-btn .count{margin-left:auto;flex:0 0 auto;min-width:25px;height:25px;
-    padding:0 7px;border-radius:13px;background:var(--green);color:#fff;
+    padding:0 7px;border-radius:13px;background:var(--amber);color:var(--deep);
     font-size:12px;font-weight:700;display:none;place-items:center;
     font-variant-numeric:tabular-nums}
   .protection-btn.has-count .count{display:grid}
@@ -106,93 +104,86 @@
   @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.32)}100%{transform:scale(1)}}
 
   /* ---------- Main ---------- */
-  main{padding:48px 48px 72px;min-width:0}
+  main{padding:52px 52px 76px;min-width:0}
   .main-in{max-width:880px;margin:0 auto}
-  .head h2{font-family:var(--display);font-size:38px;font-weight:700;
-    letter-spacing:-.026em;line-height:1.08}
-  .head .sub{font-size:15px;line-height:1.45;color:var(--grey);margin-top:7px;white-space:nowrap;
-    font-variant-numeric:tabular-nums}
+  .head h2{font-family:var(--display);font-size:44px;font-weight:700;
+    letter-spacing:-.03em;line-height:1.05}
+  .head .sub{display:flex;align-items:center;gap:9px;font-size:15px;
+    font-weight:500;color:var(--grey);margin-top:10px;white-space:nowrap}
+  .head .sub::before{content:"";width:8px;height:8px;border-radius:50%;
+    background:var(--amber);flex:0 0 8px}
 
   .head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
-  /* Progresso del giorno: una traccia sottile sotto lo stato,
-     si riempie in verde con espansione morbida. Niente numeri nuovi. */
-  .day-progress{width:168px;height:5px;border-radius:3px;background:#e3e3e8;
-    margin-top:12px;overflow:hidden}
-  .day-progress i{display:block;height:100%;width:0;border-radius:3px;
-    background:var(--green);transition:width .7s var(--spring-soft)}
   /* Ricerca: a fuoco si espande appena e l'anello si accende;
      il tasto di cancellazione entra con un pop elastico. */
-  .search{position:relative;flex:0 1 340px;width:340px;height:46px;border-radius:14px;background:#ececf0;
-    border:1px solid transparent;display:flex;align-items:center;gap:10px;
+  .search{position:relative;flex:0 1 340px;width:340px;height:52px;border-radius:17px;background:var(--surface);
+    border:1px solid var(--line);display:flex;align-items:center;gap:10px;
     padding:0 9px 0 15px;
     transition:border-color .2s,box-shadow .28s var(--ease),
       transform .45s var(--spring)}
-  .search:focus-within{background:var(--surface);border-color:var(--blue);
-    box-shadow:0 0 0 4px var(--blue-tint);transform:scale(1.009)}
+  .search:focus-within{border-color:var(--green-dark);
+    box-shadow:0 0 0 4px var(--green-tint);transform:scale(1.009)}
   .search svg{flex:0 0 auto;color:var(--faint);transition:color .2s,
     transform .42s var(--spring)}
-  .search:focus-within svg{color:var(--blue);transform:scale(1.12)}
+  .search:focus-within svg{color:var(--green-dark);transform:scale(1.12)}
   .search input{flex:1;min-width:0;border:0;outline:0;font:inherit;
     font-size:15.5px;background:none;color:var(--ink)}
   .search input::placeholder{color:var(--faint)}
   .search .clear{display:none;width:30px;height:30px;border-radius:50%;
-    flex:0 0 30px;background:#d9d9df;color:var(--grey);font-size:12px;
+    flex:0 0 30px;background:var(--fill);color:var(--grey);font-size:12px;
     place-items:center}
   .search.has-text .clear{display:grid;animation:pop-in .42s var(--spring)}
   @keyframes pop-in{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
 
   /* ---------- Sezioni e tile gioco ---------- */
-  section{margin-top:36px}
+  section{margin-top:42px}
   section:first-child{margin-top:34px}
-  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:0 2px}
+  .sec-head{display:flex;align-items:center;gap:11px;margin-bottom:16px;padding:0 2px}
   .sec-head .dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
-  .sec-head h3{font-family:var(--display);font-size:20px;font-weight:700;
-    letter-spacing:-.018em}
-  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .sec-head h3{font-family:var(--display);font-size:21px;font-weight:700;
+    letter-spacing:-.02em}
+  .sec-head::after{content:"";flex:1;height:1px;background:var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
   .card{display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:13px;width:100%;text-align:center;
-    background:var(--surface);border:1px solid var(--line);border-radius:26px;
-    padding:26px 14px 22px;min-height:156px;position:relative;
+    gap:15px;width:100%;text-align:center;
+    background:var(--cat-tint,var(--surface));
+    border:1px solid var(--line);border-radius:28px;
+    padding:30px 14px 25px;min-height:168px;position:relative;
     transition:background-color .18s var(--ease),border-color .22s,
       transform .44s var(--spring);
     animation:rise .55s var(--ease) both}
   @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.992)}
     to{opacity:1;transform:none}}
   #sections.no-enter .card{animation:none}
-  .card:hover{transform:translateY(-3px) scale(1.018);border-color:var(--line-strong)}
+  .card:hover{transform:translateY(-4px) scale(1.02);border-color:var(--cat-color,var(--line-strong))}
   .card:active{transform:scale(.965);transition-duration:.12s}
   .card.launching{transform:scale(1.05)}
   .avatar{border-radius:50%;object-fit:cover;flex:0 0 auto;
-    border:1px solid var(--line);background:#fff}
+    border:3px solid #fff;background:#fff}
   .avatar-wrap{position:relative;flex:0 0 auto;line-height:0}
-  .card .avatar{width:80px;height:80px;transition:transform .48s var(--spring)}
-  .card:hover .avatar{transform:scale(1.08);box-shadow:0 0 0 3px var(--cat-tint,#e8f1fd)}
+  .card .avatar{width:88px;height:88px;transition:transform .48s var(--spring)}
+  .card:hover .avatar{transform:scale(1.09);box-shadow:0 0 0 3px var(--cat-color,var(--green))}
   .card.launching .avatar{transform:scale(1.2)}
-  .card h4{font-size:15.5px;font-weight:600;letter-spacing:-.01em;line-height:1.3;
+  .card h4{font-size:16px;font-weight:650;letter-spacing:-.012em;line-height:1.3;
     max-width:100%}
-  /* Stato oggi: solo una spunta discreta sull'avatar. */
-  .done{display:none;position:absolute;right:-3px;bottom:-3px;width:25px;height:25px;
-    border-radius:50%;background:var(--green);color:#fff;
-    border:3px solid var(--surface);place-items:center}
-  .card.played .done{display:grid}
 
   .empty{display:none;text-align:center;padding:72px 24px 40px;
     margin-top:20px;animation:rise .5s var(--ease) both}
   .empty .e-icon{width:66px;height:66px;margin:0 auto 17px;border-radius:50%;
-    background:#ececf0;display:grid;place-items:center;color:var(--grey);
+    background:var(--fill);display:grid;place-items:center;color:var(--grey);
     animation:pop-in .55s var(--spring) both}
   .empty h3{font-family:var(--display);font-size:21px;font-weight:700;
     letter-spacing:-.018em}
   .empty p{color:var(--grey);font-size:14.5px;margin-top:7px}
   .empty button{margin-top:22px;height:46px;padding:0 24px;border-radius:23px;
-    background:var(--blue);color:#fff;font-weight:600;font-size:14.5px}
-  .empty button:hover{background:var(--blue-dark)}
+    background:var(--green-dark);color:#fff;font-weight:600;font-size:14.5px}
+  .empty button:hover{background:var(--deep)}
 
   /* ---------- Foglio Protezione ----------
      Si espande dal pulsante che lo apre: l'origine della
      trasformazione è calcolata in JS sul centro del pulsante. */
   .scrim{position:fixed;inset:0;z-index:60;display:grid;place-items:center;
-    background:rgba(0,0,0,.34);opacity:0;visibility:hidden;
+    background:rgba(12,53,32,.42);opacity:0;visibility:hidden;
     transition:opacity .28s var(--ease),visibility .28s}
   .scrim.open{opacity:1;visibility:visible}
   .sheet{width:min(620px,calc(100vw - 44px));max-height:84vh;display:flex;
@@ -251,7 +242,7 @@
   @media (max-width:1020px){
     .shell{display:block}
     .sidebar{position:static;height:auto;padding:22px 22px 18px;
-      border-right:0;border-bottom:1px solid var(--line);
+      border-bottom:0;
       display:grid;grid-template-columns:1fr auto;align-items:center;
       column-gap:18px}
       .brand{grid-column:1;grid-row:1}
@@ -261,19 +252,19 @@
       margin-left:-2px;margin-right:-2px}
     .nav::-webkit-scrollbar{display:none}
     .nav .thumb{right:auto;width:0;height:42px;border-radius:21px}
-    .cat{flex:0 0 auto;height:42px;padding:0 16px;border-radius:21px;
-      background:var(--bg);font-size:14.5px}
-    .cat:hover{background:var(--fill)}
+    .cat{flex:0 0 auto;height:44px;padding:0 16px;border-radius:22px;
+      background:var(--deep-2);font-size:14.5px}
+    .cat:hover{background:#1a5233}
     .cat.active:hover{background:transparent}
     .side-spacer{display:none}
     .protection-btn{width:auto;padding:7px 14px 7px 8px;border-radius:24px;
-      background:var(--bg);gap:10px}
+      gap:10px}
     .protection-btn .p-ico{width:32px;height:32px;flex-basis:32px}
     .protection-btn b{font-size:13.5px}
     .head-row{flex-direction:column;align-items:stretch;gap:22px}
     .search{width:auto;flex:none}
     main{padding:34px 24px 64px}
-    .head h2{font-size:33px}
+    .head h2{font-size:36px}
   }
   @media (max-width:700px){
     main{padding:28px 18px 56px}
@@ -320,7 +311,6 @@
         <div class="head">
           <h2 id="page-title">Giochi di oggi</h2>
           <p class="sub" id="head-sub"></p>
-          <div class="day-progress" aria-hidden="true"><i id="day-progress-fill"></i></div>
         </div>
         <label class="search" id="search-box">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -364,7 +354,7 @@
         <span class="on-pill">Attivo</span>
       </div>
       <div class="prow">
-        <div class="p-icon" style="background:#e8f1fd;color:#0071e3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="m4 4 16 16"/></svg></div>
+        <div class="p-icon" style="background:#e0f2f5;color:#0b7285"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/><path d="m4 4 16 16"/></svg></div>
         <div class="p-text">
           <h4>Notifiche bloccate</h4>
           <p>I siti non possono chiedere il permesso di inviare notifiche: viene negato in silenzio, senza finestre.</p>
@@ -390,13 +380,13 @@
 <script>
 "use strict";
 const CATEGORIES = [
-  { id:"parole", name:"Parole",                color:"#1a9e4b", dark:"#177a41", tint:"#e4f6ea" },
-  { id:"logica", name:"Logica e numeri",       color:"#7048e8", dark:"#5530c9", tint:"#efeaff" },
+  { id:"parole", name:"Parole",                color:"#1a9e4b", dark:"#177a41", tint:"#e6f4e3" },
+  { id:"logica", name:"Logica e numeri",       color:"#7048e8", dark:"#5530c9", tint:"#f0eafd" },
   { id:"sensi",  name:"Colori, suoni e tempo", color:"#d6336c", dark:"#b4235a", tint:"#fdeaf2" },
-  { id:"geo",    name:"Geografia e viaggi",    color:"#0a84c6", dark:"#0a6ea8", tint:"#e6f3fa" },
-  { id:"storia", name:"Storia",                color:"#e07b00", dark:"#a85a00", tint:"#fdf0dd" },
+  { id:"geo",    name:"Geografia e viaggi",    color:"#0e7c86", dark:"#0a6474", tint:"#e0f2f5" },
+  { id:"storia", name:"Storia",                color:"#e07b00", dark:"#a85a00", tint:"#fbeed3" },
   { id:"sport",  name:"Musica, sport e gaming",color:"#0b7285", dark:"#0a6474", tint:"#e0f2f5" },
-  { id:"cibo",   name:"Cibo e casa",           color:"#d92d20", dark:"#b42318", tint:"#fdecea" },
+  { id:"cibo",   name:"Cibo e casa",           color:"#d92d20", dark:"#b42318", tint:"#fdeae4" },
 ];
 const GAMES = [
   { id:"dailyfeud", name:"Daily Feud", cat:"parole",
@@ -479,21 +469,6 @@ const GAMES = [
 const $ = s => document.querySelector(s);
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const todayKey = () => {
-  const d = new Date();
-  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" +
-    String(d.getDate()).padStart(2,"0");
-};
-function loadStats(){
-  try { return JSON.parse(localStorage.getItem("filiquiz-shell") || "{}"); }
-  catch { return {}; }
-}
-function saveStats(s){ try { localStorage.setItem("filiquiz-shell", JSON.stringify(s)); } catch {} }
-let stats = loadStats();
-stats.opens = stats.opens || {};
-stats.played = stats.played || {};
-if (stats.day !== todayKey()){ stats.day = todayKey(); stats.today = {}; saveStats(stats); }
-stats.today = stats.today || {};
 
 const catById = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 let activeCat = "all";
@@ -521,12 +496,11 @@ function renderRail(){
     };
     rail.appendChild(b);
   };
-  mk("all", "Tutti i giochi", "#0071e3");
+  mk("all", "Tutti i giochi", "#f5a623");
   for (const c of CATEGORIES)
     mk(c.id, c.name, c.color);
-  const active = activeCat === "all" ? null : catById[activeCat];
-  rail.style.setProperty("--active-ink", active ? active.dark : "#0060c9");
-  $("#rail-thumb").style.background = active ? active.tint : "#e8f1fd";
+    rail.style.setProperty("--active-ink", "#ffffff");
+  $("#rail-thumb").style.background = "var(--deep-2)";
   requestAnimationFrame(() => moveThumb(false));
 }
 
@@ -573,18 +547,15 @@ window.addEventListener("resize", () => {
 
 function cardEl(g, i){
   const b = document.createElement("button");
-  b.className = "card" + (stats.today[g.id] ? " played" : "");
+  b.className = "card";
   b.dataset.id = g.id;
   b.style.setProperty('--cat-tint', catById[g.cat].tint);
+  b.style.setProperty('--cat-color', catById[g.cat].color);
   b.style.animationDelay = Math.min(i * 32, 256) + "ms";
-  b.setAttribute("aria-label", "Gioca a " + g.name + ". " + g.desc +
-    (stats.today[g.id] ? " Già aperto oggi." : ""));
+  b.setAttribute("aria-label", "Gioca a " + g.name + ". " + g.desc);
   b.innerHTML = `
     <span class="avatar-wrap">
       <img class="avatar" src="${avatarOf(g)}" alt="" loading="lazy">
-      <span class="done" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg>
-      </span>
     </span>
     <h4>${g.name}</h4>`;
   b.onclick = () => openGame(g, b);
@@ -664,23 +635,14 @@ function render(opts = {}){
   }
 }
 
-/* Testata essenziale: titolo (categoria attiva o "Giochi di oggi") e
-   una sola riga di stato. Le statistiche restano salvate in locale
-   (aperture, giochi provati) ma non occupano più la home. */
+/* Testata essenziale: titolo e data, niente conteggi. */
 let lastTitle = "";
 function renderHead(opts = {}){
   const title = activeCat === "all" ? "Giochi di oggi" : catById[activeCat].name;
-  const today = Object.keys(stats.today).length;
   const date = new Date().toLocaleDateString("it-IT",
     { weekday:"long", day:"numeric", month:"long" });
   $("#page-title").textContent = title;
-  $("#head-sub").textContent =
-    date.charAt(0).toUpperCase() + date.slice(1) + " · " +
-    (today >= GAMES.length
-      ? "Giornata completa, " + today + " di " + GAMES.length + " aperti"
-      : today + " di " + GAMES.length + " aperti oggi");
-  const fill = $("#day-progress-fill");
-  if (fill) fill.style.width = Math.round(today / GAMES.length * 100) + "%";
+  $("#head-sub").textContent = date.charAt(0).toUpperCase() + date.slice(1);
   if (opts.flip && title !== lastTitle && !reducedMotion())
     for (const el of [$("#page-title"), $("#head-sub")])
       el.animate(
@@ -699,11 +661,6 @@ function openGame(g, el){
   if (el) el.classList.add("launching");
   const delay = reducedMotion() ? 0 : 170;
   setTimeout(() => {
-    stats.opens[g.id] = (stats.opens[g.id] || 0) + 1;
-    stats.played[g.id] = true;
-    stats.today[g.id] = true;
-    saveStats(stats);
-    render({ noEnter:true });
     launching = false;
     const msg = { type:"open-game", id:g.id, name:g.name,
       category:catById[g.cat].name, url:g.url };

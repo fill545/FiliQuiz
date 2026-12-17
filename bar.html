@@ -5,28 +5,28 @@
 <title>FiliQuiz</title>
 <link rel="icon" href="data:,">
 <style>
-  /* Barra gioco 3.5: flat design, superfici solide, hairline sotto.
+  /* Barra gioco 3.6: flat design, superfici solide, hairline sotto.
      Controlli a goccia elastica, pillole di stato che si espandono,
      toast che entra in espansione dall'alto a destra. */
   :root{
-    --ink:#1d1d1f; --grey:#6e6e73; --blue:#0071e3; --blue-dark:#0060c9;
-    --blue-tint:#e8f1fd; --green:#1a9e4b; --green-dark:#146c36;
-    --green-tint:#e4f6ea; --fill:#ececf0; --line:#e3e3e8;
+    --ink:#17211a; --grey:#5f6d62; --green:#1a9e4b; --green-dark:#146c36;
+    --green-tint:#e2f2e4; --deep:#0c3520; --amber:#f5a623;
+    --fill:#efe9da; --line:#e7e0d0;
     --spring:cubic-bezier(.34,1.45,.4,1);
     --spring-soft:cubic-bezier(.3,1.22,.35,1);
     --ease:cubic-bezier(.32,.72,.24,1);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;background:#ffffff}
+  html,body{height:100%;overflow:hidden;background:#fffdf8}
   body{
     font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,system-ui,sans-serif;
     color:var(--ink);-webkit-font-smoothing:antialiased;user-select:none;
   }
   button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
-  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  :focus-visible{outline:2px solid var(--green-dark);outline-offset:2px}
   .bar{
     height:64px;display:flex;align-items:center;gap:14px;
-    padding:0 16px;position:relative;background:#ffffff;
+    padding:0 16px;position:relative;background:#fffdf8;
     border-bottom:1px solid var(--line);
   }
   .press{transition:transform .36s var(--spring),background-color .2s var(--ease),color .2s}
@@ -35,10 +35,10 @@
   .back{
     display:inline-flex;align-items:center;gap:4px;height:40px;
     padding:0 18px 0 12px;border-radius:20px;flex:0 0 auto;
-    background:var(--blue-tint);color:var(--blue-dark);
+    background:var(--deep);color:#fff;
     font-size:14.5px;font-weight:600;
   }
-  .back:hover{background:#d8e9fc}
+  .back:hover{background:#14452a}
   .back svg{transition:transform .4s var(--spring)}
   .back:hover svg{transform:translateX(-3px)}
   .avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;
@@ -67,7 +67,7 @@
   }
   .status.on{opacity:1;transform:none}
   .spin{width:15px;height:15px;border-radius:50%;flex:0 0 15px;
-    border:2.5px solid #bcd8fb;border-top-color:var(--blue);
+    border:2.5px solid #f7dcab;border-top-color:var(--amber);
     animation:rot .75s linear infinite}
   @keyframes rot{to{transform:rotate(360deg)}}
   .blocked{
@@ -86,15 +86,15 @@
   .tools{display:flex;align-items:center;gap:2px;flex:0 0 auto;background:var(--fill);border-radius:23px;padding:3px}
   .tool{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
     color:var(--grey)}
-  .tool:hover{background:#ffffff;color:var(--ink)}
-  .tool:active{background:var(--blue-tint);color:var(--blue-dark)}
+  .tool:hover{background:#fffdf8;color:var(--ink)}
+  .tool:active{background:var(--green-tint);color:var(--green-dark)}
   .tool svg{display:block;transition:transform .45s var(--spring)}
   .tool:hover svg{transform:scale(1.1)}
   #reload:hover svg{transform:rotate(40deg) scale(1.08)}
   .progress{position:absolute;left:0;right:0;bottom:-1px;height:3px;
     overflow:hidden;opacity:0;transition:opacity .3s}
   .progress.on{opacity:1}
-  .progress i{display:block;height:100%;width:36%;background:var(--blue);
+  .progress i{display:block;height:100%;width:36%;background:var(--amber);
     border-radius:2px;animation:slide 1.15s var(--ease) infinite}
   @keyframes slide{0%{transform:translateX(-115%)}100%{transform:translateX(290%)}}
   /* Toast: si espande dall'angolo in alto a destra, come una goccia. */
@@ -141,7 +141,7 @@
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
     </button>
     <button class="tool press" id="external" title="Apri nel browser" aria-label="Apri nel browser">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H11"/></svg>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 13.6V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H11"/></svg>
     </button>
   </div>
   <div class="progress" id="progress"><i></i></div>

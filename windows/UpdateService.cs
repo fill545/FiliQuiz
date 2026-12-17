@@ -179,13 +179,13 @@ internal sealed class UpdateDialog : Form
     private Point _dragOffset;
     private bool _dragging;
 
-    private static readonly Color Ink = Color.FromArgb(29, 29, 31);
-    private static readonly Color Blue = Color.FromArgb(0, 113, 227);
-    private static readonly Color BlueDark = Color.FromArgb(0, 96, 201);
-    private static readonly Color Grey = Color.FromArgb(110, 110, 115);
-    private static readonly Color Light = Color.FromArgb(236, 236, 240);
-    private static readonly Color Border = Color.FromArgb(210, 210, 215);
-    private static readonly Color PillBack = Color.FromArgb(232, 241, 253);
+    private static readonly Color Ink = Color.FromArgb(23, 33, 26);
+    private static readonly Color Blue = Color.FromArgb(20, 108, 54);
+    private static readonly Color BlueDark = Color.FromArgb(12, 53, 32);
+    private static readonly Color Grey = Color.FromArgb(95, 109, 98);
+    private static readonly Color Light = Color.FromArgb(239, 233, 218);
+    private static readonly Color Border = Color.FromArgb(216, 207, 186);
+    private static readonly Color PillBack = Color.FromArgb(226, 242, 228);
 
     public UpdateDialog(string version)
     {
@@ -277,7 +277,7 @@ internal sealed class UpdateDialog : Form
         _updateButton.Click += (_, _) => UpdateClicked?.Invoke(this, EventArgs.Empty);
         _updateButton.MouseEnter += (_, _) => _updateButton.BackColor = BlueDark;
         _updateButton.MouseLeave += (_, _) => _updateButton.BackColor = Blue;
-        _laterButton.MouseEnter += (_, _) => _laterButton.BackColor = Color.FromArgb(224, 224, 230);
+        _laterButton.MouseEnter += (_, _) => _laterButton.BackColor = Color.FromArgb(230, 221, 201);
         _laterButton.MouseLeave += (_, _) => _laterButton.BackColor = Light;
 
         Controls.Add(header);

@@ -25,10 +25,11 @@ Size It Up, Spotle, Timdle, TimeGuessr, TotoQuiz, Wordle.
   e risultati daily sopravvivono a chiusure e aggiornamenti. Il
   contatore degli elementi bloccati è nella barra del gioco e nel
   foglio Protezione della home.
-- Flat design (3.5.0): superfici piatte e pulite, colori solidi,
-  home essenziale e leggibile (avatar circolare vero + nome,
-  progresso del giorno), menu categorie con indicatore liquido,
-  animazioni fluide ad espansione sui controlli e sulle transizioni.
+- Flat design premium (3.6.0): verde profondo e ambra, superfici
+  calde, sidebar scura, card tinte per categoria con avatar
+  circolare vero + nome, home essenziale senza conteggi, menu
+  categorie con indicatore liquido, animazioni fluide ad espansione
+  sui controlli e sulle transizioni.
   Icona app verde scuro con FQ bianco e punto ambra (niente blu),
   stessa in finestra, installer e barra delle applicazioni.
 - Barra superiore: torna ai giochi, ricarica, schermo intero
@@ -51,15 +52,15 @@ Size It Up, Spotle, Timdle, TimeGuessr, TotoQuiz, Wordle.
 - `tools/build-windows.sh` — build Windows x64 da Linux/macOS.
 - `windows/Protection.cs` + `windows/protection.js` — blocchi di
   rete e in pagina (cookie, notifiche, pubblicità, traccianti).
-- `tools/verify-v35.js` — verifica headless del guscio e screenshot.
+- `tools/verify-v36.js` — verifica headless del guscio e screenshot.
 - `tools/verify-protection.js` — verifica dei blocchi e del collasso spazi (292 controlli).
 
 ## Ricostruire
 
 ```bash
 cd ~/workspace/filiquiz
-bash tools/build-windows.sh ~/workspace/filiquiz/app.html 3.5.0
-node tools/verify-v35.js
+bash tools/build-windows.sh ~/workspace/filiquiz/app.html 3.6.0
+node tools/verify-v36.js
 node tools/verify-protection.js
 ```
 
